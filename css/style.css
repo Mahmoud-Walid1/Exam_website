@@ -53,7 +53,7 @@ body {
 .header {
     background: linear-gradient(135deg, #0f766e 0%, #0e7490 50%, #1e3a5f 100%);
     color: white;
-    padding: 35px 0 25px;
+    padding: 42px 0 32px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
     position: relative;
     overflow: hidden;
@@ -65,9 +65,8 @@ body {
     inset: 0;
     background-image: url('../images/hero-teachers.jpg');
     background-size: cover;
-    background-position: center 25%;
-    opacity: 0.26;
-    mix-blend-mode: luminosity;
+    background-position: center 15%;
+    opacity: 0.48;
     pointer-events: none;
     z-index: 0;
 }
@@ -76,7 +75,7 @@ body {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at center, rgba(15, 118, 110, 0.28) 0%, rgba(30, 58, 95, 0.45) 100%);
+    background: radial-gradient(ellipse at center, rgba(15, 118, 110, 0.42) 0%, rgba(14, 116, 144, 0.18) 65%, rgba(30, 58, 95, 0.22) 100%);
     pointer-events: none;
     z-index: 0;
 }
