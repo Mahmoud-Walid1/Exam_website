@@ -5,6 +5,7 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear
 
 import { login, logout, checkAuth, registerAdmin } from './firebase-auth.js';
 import { initializeSubjects, getSubjects, addSubject, deleteSubject, getExamTypes, addExamType, deleteExamType, addExam, getExams, deleteExam, updateExam, getAdminEmails, addAdminEmail, deleteAdminEmail, GRADE_LEVELS, getGeneralSettings, updateGeneralSettings } from './firebase-data.js?v=20261016-types';
+import { buildSallaConsoleSnippet, initSallaConsoleReceiver } from './salla-console-sync.js?v=20261201-sync';
 
 let academicSettings = resolveAcademicSettings();
 let allSubjects = {};
@@ -1908,21 +1909,25 @@ function renderScannedProductsTable(products) {
     const tableBody = document.getElementById('scannedProductsTableBody');
     if (!tableBody) return;
 
+    let dupCount = 0;
     tableBody.innerHTML = products.map((prod, index) => {
         const guessed = guessExamDetails(prod.name);
 
         const isDuplicate = allExams.some(exam => {
-            if (!exam.url || !prod.url) return false;
-            return normalizeUrl(exam.url) === normalizeUrl(prod.url);
+            const urlMatch = exam.url && prod.url && normalizeUrl(exam.url) === normalizeUrl(prod.url);
+            const nameMatch = exam.name && prod.name && exam.name.trim() === prod.name.trim();
+            return Boolean(urlMatch || nameMatch);
         });
+        if (isDuplicate) dupCount++;
 
         const isChecked = isDuplicate ? '' : 'checked';
+        const rowStyle = isDuplicate ? 'style="background: #fffbeb;"' : '';
         const duplicateBadge = isDuplicate 
-            ? `<div class="import-row-badge duplicate">⚠️ مضاف مسبقاً</div>` 
-            : `<div class="import-row-badge new-item">✨ منتج جديد</div>`;
+            ? `<div class="import-row-badge duplicate">مضاف مسبقاً (مكرر)</div>` 
+            : `<div class="import-row-badge new-item">منتج جديد</div>`;
 
         return `
-            <tr class="import-product-row" data-index="${index}">
+            <tr class="import-product-row" data-index="${index}" ${rowStyle}>
                 <td style="text-align: center; vertical-align: middle;">
                     <input type="checkbox" class="import-row-checkbox" data-index="${index}" ${isChecked} style="width:18px; height:18px; cursor:pointer;">
                 </td>
@@ -1993,6 +1998,14 @@ function renderScannedProductsTable(products) {
         `;
     }).join('');
 
+    const countLabel = document.getElementById('scannedCountLabel');
+    if (countLabel) {
+        const newCount = products.length - dupCount;
+        countLabel.textContent = dupCount > 0
+            ? `المنتجات المستخرجة (${products.length}) — ${newCount} جديد، ${dupCount} مكرر`
+            : `المنتجات المستخرجة (${products.length})`;
+    }
+
     const rows = tableBody.querySelectorAll('.import-product-row');
     rows.forEach((row, idx) => {
         const gradeSelect = row.querySelector('.row-grade-select');
@@ -2043,6 +2056,47 @@ function setupSallaImporter() {
     const confirmSaveBtn = document.getElementById('confirmImportSaveBtn');
     const saveLoader = document.getElementById('importSaveLoader');
     const statusMessage = document.getElementById('importStatusMessage');
+
+    // Direct Console Sync: Copy snippet & receive payloads via postMessage
+    const copyConsoleBtn = document.getElementById('copySallaConsoleBtn');
+    if (copyConsoleBtn) {
+        copyConsoleBtn.addEventListener('click', async () => {
+            const adminUrl = `${window.location.href.split('#')[0]}#import-salla`;
+            const snippet = buildSallaConsoleSnippet(adminUrl);
+            try {
+                await navigator.clipboard.writeText(snippet);
+                const labelEl = copyConsoleBtn.querySelector('span');
+                const original = labelEl ? labelEl.textContent : '';
+                if (labelEl) labelEl.textContent = 'تم نسخ الكود — الصقه في Console سلة';
+                setTimeout(() => { if (labelEl) labelEl.textContent = original; }, 2500);
+            } catch (err) {
+                prompt('انسخ الكود التالي والصقه في Console صفحة سلة:', snippet);
+            }
+        });
+    }
+
+    initSallaConsoleReceiver((payload) => {
+        const processIncoming = () => {
+            const importNav = document.querySelector('.nav-item[data-tab="import-salla"]');
+            if (importNav) importNav.click();
+
+            const products = extractProductsFromHtml(payload.html || '', payload.baseUrl || 'https://salla.sa');
+            scannedProductsList = products;
+
+            if (emptyState) emptyState.style.display = products.length === 0 ? 'block' : 'none';
+            if (products.length === 0) return;
+
+            renderScannedProductsTable(products);
+            if (bulkSettingsSection) bulkSettingsSection.style.display = 'block';
+            if (scannedResultsWrapper) scannedResultsWrapper.style.display = 'block';
+        };
+
+        if (allExams.length === 0) {
+            setTimeout(processIncoming, 600);
+        } else {
+            processIncoming();
+        }
+    });
 
     // Offline HTML Paste / Drag & Drop support
     const pasteHtmlTextarea = document.getElementById('sallaPasteHtml');
