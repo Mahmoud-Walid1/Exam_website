@@ -1,4 +1,4 @@
-import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261016-types';
+import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261202-academic-year';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
@@ -6,12 +6,13 @@ import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261016-types';
+import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261202-academic-year';
 
 let allExams = [];
 let catalogPager;
 let catalogKey = '';
 let academicSettings = resolveAcademicSettings();
+let currentYear = '1448';
 let currentTerm = 'all';
 let currentGrade = 'all';
 let currentGradeLevel = 'all';
@@ -322,7 +323,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateTermTabs();
         
         // Update the visual tabs based on default term
-        const termTabs = document.querySelectorAll('.term-tab');
+        const yearButtons = document.querySelectorAll('[data-year]');
+    yearButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            currentYear = button.dataset.year;
+            yearButtons.forEach(option => {
+                const selected = option === button;
+                option.classList.toggle('active', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+            filterExams();
+        });
+    });
+
+    const termTabs = document.querySelectorAll('[data-term]');
         termTabs.forEach(tab => {
             if (tab.dataset.term === currentTerm) tab.classList.add('active');
             else tab.classList.remove('active');
@@ -505,7 +519,7 @@ function setupFilters() {
         const processedQuery = wasEnglishKeyboard ? convertEnglishToArabic(query) : query;
 
         // Score all exams
-        const scored = allExams.filter(exam => currentTerm === 'all' || (exam.term || 'الفصل الأول') === currentTerm)
+        const scored = allExams.filter(exam => matchesExamFilters(exam, { academicYear: currentYear, term: currentTerm }))
             .map(exam => ({ exam, score: scoreExam(exam, query) }))
             .filter(item => item.score > 0)
             .sort((a, b) => b.score - a.score)
@@ -573,7 +587,7 @@ function setupFilters() {
     }
 
     // Term Tabs
-    const termTabs = document.querySelectorAll('.term-tab');
+    const termTabs = document.querySelectorAll('[data-term]');
     termTabs.forEach(tab => {
         tab.addEventListener('click', () => {
             termTabs.forEach(t => t.classList.remove('active'));
@@ -720,7 +734,7 @@ function setupPagedCatalog() {
 function filterExams() {
     if (!catalogPager) return;
     const filters = {
-        term: currentTerm, grade: currentGrade,
+        academicYear: currentYear, term: currentTerm, grade: currentGrade,
         gradeLevel: currentGradeLevel, subject: currentSubject, examType: currentExamType,
         examPeriod: currentExamPeriod
     };
@@ -1026,7 +1040,7 @@ function initScrollToTop() {
 }
 
 function updateTermTabs() {
-    document.querySelectorAll('.term-tab').forEach(tab => {
+    document.querySelectorAll('[data-term]').forEach(tab => {
         tab.hidden = tab.dataset.term === 'الفصل الثاني' && !academicSettings.showSecondTerm;
         tab.classList.toggle('active', tab.dataset.term === currentTerm);
         tab.setAttribute('aria-pressed', String(tab.dataset.term === currentTerm));
@@ -1053,7 +1067,7 @@ function resetLibraryFilters() {
 
 function setupCatalogControls() {
     document.getElementById('resetFiltersBtn').addEventListener('click', resetLibraryFilters);
-    document.querySelectorAll('.term-tab').forEach(tab => tab.addEventListener('click', updateTermTabs));
+    document.querySelectorAll('[data-term]').forEach(tab => tab.addEventListener('click', updateTermTabs));
     updateTermTabs();
 }
 

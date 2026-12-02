@@ -1,4 +1,4 @@
-import { CURRENT_EXAM_TYPES, CENTRAL_EXAM_TYPE, CENTRAL_EXAM_ALIASES, normalizeExamType, normalizeExam } from './academic.js?v=20261016-types';
+import { CURRENT_EXAM_TYPES, CENTRAL_EXAM_TYPE, CENTRAL_EXAM_ALIASES, LEGACY_YEAR, normalizeExamType, normalizeExam } from './academic.js?v=20261016-types';
 import { resolveExamCounts, changeExamCounts } from './exam-counts.js?v=20261016-types';
 import { db, auth } from './firebase-config.js';
 import {
@@ -236,9 +236,8 @@ export async function getExamsPage({ filters = {}, cursor = null, pageSize = 12,
     const size = Math.max(1, Math.min(24, pageSize));
     const conditions = [];
     // Legacy records can lack academicYear/term, so keep those checks in the client.
-    if (filters.academicYear && filters.academicYear !== '1447') {
+    if (filters.academicYear && filters.academicYear !== 'all' && filters.academicYear !== LEGACY_YEAR) {
         conditions.push(where('academicYear', 'in', [filters.academicYear, Number(filters.academicYear)]));
-        if (filters.term) conditions.push(where('term', '==', filters.term));
     }
     for (const field of ['subject', 'grade', 'gradeLevel', 'examType']) {
         if (filters[field] && filters[field] !== 'all') {
