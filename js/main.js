@@ -321,26 +321,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const settings = await getGeneralSettings();
         academicSettings = resolveAcademicSettings(settings);
         updateTermTabs();
-        
-        // Update the visual tabs based on default term
-        const yearButtons = document.querySelectorAll('[data-year]');
-    yearButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            currentYear = button.dataset.year;
-            yearButtons.forEach(option => {
-                const selected = option === button;
-                option.classList.toggle('active', selected);
-                option.setAttribute('aria-pressed', String(selected));
-            });
-            filterExams();
-        });
-    });
-
-    const termTabs = document.querySelectorAll('[data-term]');
-        termTabs.forEach(tab => {
-            if (tab.dataset.term === currentTerm) tab.classList.add('active');
-            else tab.classList.remove('active');
-        });
     } catch(e) { console.error('Error loading default setting', e); }
 
     // Increment and fetch visits count
@@ -1066,6 +1046,20 @@ function resetLibraryFilters() {
 }
 
 function setupCatalogControls() {
+    const yearButtons = document.querySelectorAll('[data-year]');
+    yearButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            currentYear = button.dataset.year;
+            yearButtons.forEach(option => {
+                const selected = option === button;
+                option.classList.toggle('active', selected);
+                option.setAttribute('aria-pressed', String(selected));
+            });
+            filterExams();
+        });
+    });
+
+
     document.getElementById('resetFiltersBtn').addEventListener('click', resetLibraryFilters);
     document.querySelectorAll('[data-term]').forEach(tab => tab.addEventListener('click', updateTermTabs));
     updateTermTabs();

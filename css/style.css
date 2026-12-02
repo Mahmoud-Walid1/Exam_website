@@ -7,6 +7,7 @@
     /* Colors - مطابقة لمتجر سلة */
     --primary-color: #1e3a5f;
     --secondary-color: #0d9488;
+    --teal-dark: #0f766e;
     --accent-color: #0ea5e9;
     --bg-light: #f8f9fa;
     --bg-white: #ffffff;
@@ -441,22 +442,49 @@ lord-icon.icon-xlarge {
     border-bottom: 1px solid var(--border-color);
 }
 
-/* Terms Tabs */
+/* Year and term selectors */
 .terms-tabs-container {
+    --tab-gap: 16px;
+    --tab-inset: 8px;
+    --tab-count: 2;
+    --tab-index: 0;
+    --tab-direction: 1;
+    position: relative;
     display: flex;
     justify-content: center;
-    gap: 15px;
+    gap: var(--tab-gap);
     margin-bottom: 30px;
-    background: white;
-    padding: 8px;
+    background: var(--bg-white);
+    padding: var(--tab-inset);
     border-radius: 50px;
     box-shadow: var(--shadow-sm);
     max-width: 600px;
     margin-left: auto;
     margin-right: auto;
 }
+.terms-tabs-container:dir(rtl) { --tab-direction: -1; }
+.terms-tabs-container:has(.term-tab:nth-child(3):not([hidden])) { --tab-count: 3; }
+.terms-tabs-container:has(.term-tab:nth-child(2).active) { --tab-index: 1; }
+.terms-tabs-container:has(.term-tab:nth-child(3).active) { --tab-index: 2; }
+
+.terms-tabs-container::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--tab-inset);
+    inset-inline-start: var(--tab-inset);
+    inline-size: calc((100% - 2 * var(--tab-inset) - (var(--tab-count) - 1) * var(--tab-gap)) / var(--tab-count));
+    border-radius: 40px;
+    background: var(--teal-dark);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+    transform: translateX(calc((100% + var(--tab-gap)) * var(--tab-index) * var(--tab-direction)));
+    transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .term-tab {
+    position: relative;
     flex: 1;
+    min-width: 0;
     padding: 12px 20px;
     border: none;
     border-radius: 40px;
@@ -465,15 +493,13 @@ lord-icon.icon-xlarge {
     font-weight: 700;
     font-size: 1rem;
     cursor: pointer;
-    transition: var(--transition);
+    transition: color 160ms ease-out;
 }
 .term-tab:hover {
     color: var(--primary-color);
 }
 .term-tab.active {
-    background: linear-gradient(135deg, var(--secondary-color) 0%, #0ea5e9 100%);
-    color: white;
-    box-shadow: var(--shadow-sm);
+    color: var(--bg-white);
 }
 
 /* Compact Filters Container */
@@ -549,7 +575,6 @@ lord-icon.icon-xlarge {
 .compact-select { min-height: 48px; padding-left: 40px; font-size: 1rem; }
 .compact-filter-box { min-width: 0; }
 .term-tab { font-family: inherit; min-height: 44px; }
-.term-tab.active { background: #0f766e; }
 [hidden] { display: none !important; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
 @media (max-width: 600px) {
@@ -1306,9 +1331,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
     .terms-tabs-container {
         flex-direction: row;
         justify-content: space-between;
-        padding: 5px;
+        --tab-inset: 4px;
+        --tab-gap: 4px;
         border-radius: 50px;
-        gap: 5px;
         width: 100%;
         overflow: hidden;
     }
