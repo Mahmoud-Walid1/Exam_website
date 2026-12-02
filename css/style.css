@@ -144,24 +144,27 @@ body {
 .exams-ticker {
     background: linear-gradient(135deg, var(--secondary-color) 0%, #0ea5e9 100%);
     padding: 25px 0;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scroll-behavior: auto;
+    user-select: none;
+    cursor: grab;
     position: relative;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    direction: ltr; /* Force LTR for stable animation math */
+    direction: ltr; /* Keep horizontal scroll offsets consistent in RTL pages. */
 }
+
+.exams-ticker:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -4px; }
+.exams-ticker[data-dragging="true"] { cursor: grabbing; }
 
 .ticker-track {
     display: flex;
     flex-wrap: nowrap;
     width: max-content;
     gap: 20px; /* Modern flex gap */
-    animation: scroll-horizontal 40s linear infinite;
-    will-change: transform;
-}
-
-.ticker-track:hover {
-    animation-play-state: paused;
 }
 
 .ticker-card {
@@ -172,15 +175,9 @@ body {
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: pointer;
+    direction: rtl;
+    pointer-events: none;
     border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.ticker-card:hover {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
-    background: white;
 }
 
 .ticker-placeholder {
@@ -203,11 +200,6 @@ body {
     font-size: 0.95rem;
     margin: 0;
     line-height: 1.4;
-}
-
-@keyframes scroll-horizontal {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(var(--scroll-width)); }
 }
 
 /* ========================================

@@ -16,7 +16,7 @@
         rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261201-ui2">
+    <link rel="stylesheet" href="css/style.css?v=20261202-ticker">
 
     <!-- Lord Icon -->
     <script src="https://cdn.lordicon.com/lordicon.js"></script>
@@ -40,11 +40,11 @@
     </header>
 
     <!-- Announcement Ticker / شريط الملازم المتحرك -->
-    <div class="exams-ticker">
+    <div class="exams-ticker" role="region" aria-label="مزايا الاختبارات" tabindex="0">
         <div class="ticker-track" id="tickerTrack">
             <!-- سيتم إضافة بطاقات الاختبارات ديناميكياً من JavaScript -->
             <div class="ticker-card">
-                <div class="ticker-placeholder">
+                <div class="ticker-placeholder" aria-hidden="true">
                     <lord-icon src="https://cdn.lordicon.com/kipaqhoz.json" trigger="loop" delay="1500"
                         colors="primary:#1e3a5f,secondary:#0d9488" style="width:70px;height:70px;"></lord-icon>
                 </div>
@@ -53,7 +53,7 @@
                 </div>
             </div>
             <div class="ticker-card">
-                <div class="ticker-placeholder">
+                <div class="ticker-placeholder" aria-hidden="true">
                     <lord-icon src="https://cdn.lordicon.com/dxjqoygy.json" trigger="loop" delay="2000"
                         colors="primary:#1e3a5f,secondary:#0d9488" style="width:70px;height:70px;"></lord-icon>
                 </div>
@@ -62,7 +62,7 @@
                 </div>
             </div>
             <div class="ticker-card">
-                <div class="ticker-placeholder">
+                <div class="ticker-placeholder" aria-hidden="true">
                     <lord-icon src="https://cdn.lordicon.com/gqzfzudq.json" trigger="loop" delay="2500"
                         colors="primary:#1e3a5f,secondary:#0d9488" style="width:70px;height:70px;"></lord-icon>
                 </div>
@@ -397,7 +397,7 @@
 
     <!-- Main JavaScript -->
     <script src="js/firebase-data.js?v=20261016-types" type="module"></script>
-    <script src="js/main.js?v=20261016-types" type="module"></script>
+    <script src="js/main.js?v=20261202-ticker" type="module"></script>
 </body>
 
 </html>

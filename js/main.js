@@ -1,6 +1,7 @@
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261016-types';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
+import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
 // ========================================
 // Main Page JavaScript - Firebase Version
 // ========================================
@@ -910,100 +911,45 @@ function initLazyLoading() {
     }
 }
 
-// Update announcement ticker from Firebase ticker items
+// Update announcement ticker from Firebase ticker items.
 async function updateTicker() {
     const tickerTrack = document.getElementById('tickerTrack');
-
     if (!tickerTrack) return;
 
+    const icons = ['kipaqhoz', 'dxjqoygy', 'gqzfzudq', 'abfverha', 'lsrcesku', 'vdjwmfqs'];
+    const defaultTexts = [
+        'اختبارات فترية وفترية مركزية ومركزية نهائية',
+        'جميع المراحل الدراسية',
+        'محدثة باستمرار',
+        'تغطية كاملة للمنهج',
+        'تقييم احترافي للطلاب',
+        'ابتدائي - متوسط - ثانوي',
+        'أسئلة متنوعة ومحدثة',
+        'سهولة الاستخدام',
+    ];
+
     try {
-        const tickerItems = await getTickerItems();
-
-        let itemsToUse = tickerItems;
-
-        // Lord Icon URLs for different categories
-        const lordIconUrls = [
-            'https://cdn.lordicon.com/kipaqhoz.json', // book
-            'https://cdn.lordicon.com/dxjqoygy.json', // graduation cap
-            'https://cdn.lordicon.com/gqzfzudq.json', // refresh/update
-            'https://cdn.lordicon.com/abfverha.json', // notebook
-            'https://cdn.lordicon.com/lsrcesku.json', // pencil
-            'https://cdn.lordicon.com/vdjwmfqs.json', // document
-        ];
-
-        // If no Firebase items, use default features/benefits
-        if (itemsToUse.length === 0) {
-            itemsToUse = [
-                { text: 'اختبارات فترية وفترية مركزية ومركزية نهائية', icon: '', url: '' },
-                { text: 'جميع المراحل الدراسية', icon: '', url: '' },
-                { text: 'محدثة باستمرار', icon: '', url: '' },
-                { text: 'تغطية كاملة للمنهج', icon: '', url: '' },
-                { text: 'تقييم احترافي للطلاب', icon: '', url: '' },
-                { text: 'ابتدائي - متوسط - ثانوي', icon: '', url: '' },
-                { text: 'أسئلة متنوعة ومحدثة', icon: '', url: '' },
-                { text: 'سهولة الاستخدام', icon: '', url: '' },
-            ];
-        }
-
-        // Build a single card HTML with Lord Icon
-        function buildCard(item, index) {
-            const lordIcon = lordIconUrls[index % lordIconUrls.length];
-            return `
-            <div class="ticker-card" data-url="${item.url || ''}" style="cursor: pointer;">
-                <div class="ticker-placeholder">
-                    <lord-icon
-                        src="${lordIcon}"
-                        trigger="loop"
-                        delay="${1500 + (index % 3) * 500}"
-                        colors="primary:#1e3a5f,secondary:#0d9488"
-                        style="width:70px;height:70px;">
+        const items = await getTickerItems();
+        const texts = items.length ? items.map(item => item.text) : defaultTexts;
+        tickerTrack.replaceChildren(...texts.map((text, index) => {
+            const card = document.createElement('div');
+            card.className = 'ticker-card';
+            card.innerHTML = `
+                <div class="ticker-placeholder" aria-hidden="true">
+                    <lord-icon src="https://cdn.lordicon.com/${icons[index % icons.length]}.json"
+                        trigger="loop" delay="${1500 + (index % 3) * 500}"
+                        colors="primary:#1e3a5f,secondary:#0d9488" style="width:70px;height:70px;">
                     </lord-icon>
                 </div>
-                <div class="ticker-card-content">
-                    <p class="ticker-text">${item.text}</p>
-                </div>
-            </div>`;
-        }
-
-        // Fill one half
-        const viewportWidth = window.innerWidth;
-        const isMobile = viewportWidth <= 768;
-        const cardWidth = isMobile ? 160 : 200;
-        const gap = 20;
-        const cardStepWidth = cardWidth + gap;
-        
-        // Ensure we have a massive buffer to cover any screen size (3x viewport)
-        const minCardsPerHalf = Math.max(12, Math.ceil((viewportWidth * 3) / cardStepWidth));
-
-        let halfCards = [];
-        for (let i = 0; i < Math.max(minCardsPerHalf, itemsToUse.length); i++) {
-            halfCards.push(buildCard(itemsToUse[i % itemsToUse.length], i));
-        }
-
-        const halfHTML = halfCards.join('');
-        tickerTrack.innerHTML = halfHTML + halfHTML;
-
-        // Calculate exact pixel width of one half for the animation
-        // With gap, the distance to the next identical set is exactly cards * (width + gap)
-        const halfWidthValue = halfCards.length * cardStepWidth;
-        
-        // Use a negative value to scroll from right to left (standard marquee)
-        tickerTrack.style.setProperty('--scroll-width', `-${halfWidthValue}px`);
-        
-        // Speed: ~40px/s for smoother reading
-        const duration = halfWidthValue / 40;
-        tickerTrack.style.animationDuration = duration + 's';
-
-        // Add event listeners...
-        tickerTrack.querySelectorAll('.ticker-card').forEach(card => {
-            const url = card.dataset.url;
-            if (url && url !== '') {
-                card.addEventListener('click', () => window.open(url, '_blank'));
-            }
-        });
+                <div class="ticker-card-content"><p class="ticker-text"></p></div>`;
+            card.querySelector('.ticker-text').textContent = text;
+            return card;
+        }));
     } catch (error) {
         console.error('Error updating ticker:', error);
     }
+
+    mountFeatureTicker(tickerTrack);
 }
 
 // Typing animation with IntersectionObserver
