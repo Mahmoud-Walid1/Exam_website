@@ -917,8 +917,10 @@ async function updateTicker() {
     if (!tickerTrack) return;
 
     const icons = ['kipaqhoz', 'dxjqoygy', 'gqzfzudq', 'abfverha', 'lsrcesku', 'vdjwmfqs'];
+    const examTypeTexts = ['اختبارات فترية', 'اختبارات فترية مركزية', 'اختبارات مركزية نهائية'];
+    const combinedExamTypes = /^اختبارات فترية وفترية مركزية ومركزية نهائية(?: شاملة)?[.!؟]?$/;
     const defaultTexts = [
-        'اختبارات فترية وفترية مركزية ومركزية نهائية',
+        ...examTypeTexts,
         'جميع المراحل الدراسية',
         'محدثة باستمرار',
         'تغطية كاملة للمنهج',
@@ -930,7 +932,9 @@ async function updateTicker() {
 
     try {
         const items = await getTickerItems();
-        const texts = items.length ? items.map(item => item.text) : defaultTexts;
+        const texts = items.length ? items.flatMap(({ text }) =>
+            combinedExamTypes.test(text?.trim().replace(/\s+/g, ' ')) ? examTypeTexts : [text]
+        ) : defaultTexts;
         tickerTrack.replaceChildren(...texts.map((text, index) => {
             const card = document.createElement('div');
             card.className = 'ticker-card';
