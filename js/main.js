@@ -938,7 +938,7 @@ async function updateTicker() {
                 <div class="ticker-placeholder" aria-hidden="true">
                     <lord-icon src="https://cdn.lordicon.com/${icons[index % icons.length]}.json"
                         trigger="loop" delay="${1500 + (index % 3) * 500}"
-                        colors="primary:#1e3a5f,secondary:#0d9488" style="width:70px;height:70px;">
+                        colors="primary:#1e3a5f,secondary:#0d9488">
                     </lord-icon>
                 </div>
                 <div class="ticker-card-content"><p class="ticker-text"></p></div>`;

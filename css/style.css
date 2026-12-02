@@ -143,7 +143,7 @@ body {
 
 .exams-ticker {
     background: linear-gradient(135deg, var(--secondary-color) 0%, #0ea5e9 100%);
-    padding: 25px 0;
+    padding: 20px 0;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -164,12 +164,12 @@ body {
     display: flex;
     flex-wrap: nowrap;
     width: max-content;
-    gap: 20px; /* Modern flex gap */
+    gap: 16px;
 }
 
 .ticker-card {
     flex-shrink: 0;
-    width: 200px;
+    width: 176px;
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(5px);
     border-radius: 16px;
@@ -182,15 +182,21 @@ body {
 
 .ticker-placeholder {
     width: 100%;
-    height: 100px;
+    height: 76px;
     background: #f1f5f9;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
+.ticker-placeholder lord-icon {
+    display: block;
+    width: 56px;
+    height: 56px;
+}
+
 .ticker-card-content {
-    padding: 15px 10px;
+    padding: 12px 8px;
     text-align: center;
 }
 
@@ -1404,13 +1410,16 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
         min-width: 100%; /* Stack on small mobile */
     }
 
-    .ticker-card {
-        width: 160px;
-    }
+    .exams-ticker { padding: 16px 0; }
+    .ticker-track { gap: 12px; }
+    .ticker-card { width: 132px; border-radius: 12px; }
 
     .ticker-placeholder {
-        height: 90px;
+        height: 56px;
     }
+    .ticker-placeholder lord-icon { width: 42px; height: 42px; }
+    .ticker-card-content { padding: 8px; }
+    .ticker-text { font-size: 0.85rem; }
 
     .footer-content {
         grid-template-columns: 1fr;
