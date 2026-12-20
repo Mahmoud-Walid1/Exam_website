@@ -4,7 +4,7 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear
 // ========================================
 
 import { login, logout, checkAuth, registerAdmin } from './firebase-auth.js';
-import { initializeSubjects, getSubjects, addSubject, deleteSubject, getExamTypes, addExamType, deleteExamType, addExam, getExams, deleteExam, updateExam, getAdminEmails, addAdminEmail, deleteAdminEmail, GRADE_LEVELS, getGeneralSettings, updateGeneralSettings } from './firebase-data.js?v=20261016-types';
+import { initializeSubjects, getSubjects, addSubject, deleteSubject, getExamTypes, addExamType, deleteExamType, addExam, getExams, deleteExam, updateExam, getAdminEmails, addAdminEmail, deleteAdminEmail, GRADE_LEVELS, getGeneralSettings, updateGeneralSettings, syncCatalogFacets } from './firebase-data.js?v=20261220-smart-filters';
 import { buildSallaConsoleSnippet, initSallaConsoleReceiver } from './salla-console-sync.js?v=20261201-sync';
 
 let academicSettings = resolveAcademicSettings();
@@ -12,6 +12,7 @@ let allSubjects = {};
 let allExams = [];
 let allExamTypes = [];
 let selectedIcon = null;
+let facetsSyncedOnce = false;
 
 // Filtering and view state
 let activeViewMode = 'grid'; // 'grid' or 'table'
@@ -392,7 +393,7 @@ function displayFullReport() {
 
 // Setup ticker manager
 async function setupTickerManager() {
-    const { getTickerItems, addTickerItem, deleteTickerItem } = await import('./firebase-data.js?v=20261016-types');
+    const { getTickerItems, addTickerItem, deleteTickerItem } = await import('./firebase-data.js?v=20261220-smart-filters');
 
     // Load and display ticker items
     async function loadTickerItems() {
@@ -501,6 +502,10 @@ async function loadSubjects() {
 // Load exams
 async function loadExams() {
     allExams = await getExams();
+    if (!facetsSyncedOnce) {
+        facetsSyncedOnce = true;
+        syncCatalogFacets(allExams).catch(err => console.warn('Catalog facets sync skipped:', err));
+    }
     const yearSelect = document.getElementById('filterYear');
     const years = [...new Set([academicSettings.currentYear, ...allExams.map(getExamYear)])].sort((a,b) => Number(b)-Number(a));
     yearSelect.replaceChildren(new Option('جميع الأعوام', ''), ...years.map(year => new Option(year + ' هـ', year)));

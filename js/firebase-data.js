@@ -1,5 +1,6 @@
 import { CURRENT_EXAM_TYPES, CENTRAL_EXAM_TYPE, CENTRAL_EXAM_ALIASES, LEGACY_YEAR, normalizeExamType, normalizeExam } from './academic.js?v=20261016-types';
 import { resolveExamCounts, changeExamCounts } from './exam-counts.js?v=20261016-types';
+import { buildCatalogFacets, changeCatalogFacets } from './catalog-facets.js?v=20261220-smart-filters';
 import { db, auth } from './firebase-config.js';
 import {
     collection,
@@ -16,6 +17,7 @@ import {
     onSnapshot,
     setDoc,
     getDoc,
+    getCountFromServer,
     increment
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
@@ -190,11 +192,20 @@ export async function addExam(examData) {
         const examsRef = collection(db, 'exams');
         const docRef = doc(examsRef);
         const countsRef = doc(db, 'settings', 'examCounts');
+        const facetsRef = doc(db, 'settings', 'catalogFacets');
         await runTransaction(db, async transaction => {
-            const countsSnapshot = await transaction.get(countsRef);
+            const [countsSnapshot, facetsSnapshot] = await Promise.all([
+                transaction.get(countsRef),
+                transaction.get(facetsRef)
+            ]);
             const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, null, examData);
-            transaction.set(docRef, { ...examData, createdAt: new Date().toISOString() });
-            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: new Date().toISOString() }, { merge: true });
+            const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), null, examData) : null;
+            const now = new Date().toISOString();
+            transaction.set(docRef, { ...examData, createdAt: now });
+            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
+            if (nextFacets) {
+                transaction.set(facetsRef, { ...nextFacets, updatedAt: now });
+            }
         });
         return docRef.id;
     } catch (error) {
@@ -228,6 +239,73 @@ export async function getExams() {
 export async function getExamCounts() {
     const snapshot = await getDoc(doc(db, 'settings', 'examCounts'));
     return resolveExamCounts(snapshot.exists() ? snapshot.data() : {});
+}
+
+// Count exams for a specific academic year using equality-only server aggregations.
+export async function getExamCountsByYear(year) {
+    const yearStr = String(year ?? '').trim();
+    if (!yearStr || yearStr === 'all') return getExamCounts();
+    const yearNum = Number(yearStr);
+    const examsRef = collection(db, 'exams');
+    const countQuery = (...constraints) =>
+        getCountFromServer(query(examsRef, ...constraints)).then(snap => snap.data().count);
+
+    const [totalStr, totalNum] = await Promise.all([
+        countQuery(where('academicYear', '==', yearStr)),
+        Number.isFinite(yearNum) ? countQuery(where('academicYear', '==', yearNum)) : Promise.resolve(0)
+    ]);
+
+    const total = totalStr + totalNum;
+    if (total === 0) {
+        return { total: 0, periodic: 0, central: 0, centralFinal: 0 };
+    }
+
+    const activeYearValues = totalNum > 0 ? [yearStr, yearNum] : [yearStr];
+    const countForTypes = async (types) => {
+        const queries = [];
+        for (const y of activeYearValues) {
+            for (const t of types) {
+                queries.push(countQuery(where('academicYear', '==', y), where('examType', '==', t)));
+            }
+        }
+        const results = await Promise.all(queries);
+        return results.reduce((sum, n) => sum + n, 0);
+    };
+
+    const [periodic, central, centralFinal] = await Promise.all([
+        countForTypes(['اختبار فتري']),
+        countForTypes(['اختبار فتري مركزي']),
+        countForTypes(CENTRAL_EXAM_ALIASES)
+    ]);
+
+    return { total, periodic, central, centralFinal };
+}
+
+// Persist the full catalog facets index (called once from admin after loading exams).
+export async function syncCatalogFacets(exams) {
+    const facets = buildCatalogFacets(exams);
+    await setDoc(doc(db, 'settings', 'catalogFacets'), { ...facets, updatedAt: new Date().toISOString() });
+    return facets;
+}
+
+// Read the single facets index doc; fall back to querying only the requested non-legacy year if unbuilt.
+export async function getCatalogFacets(year) {
+    try {
+        const snapshot = await getDoc(doc(db, 'settings', 'catalogFacets'));
+        if (snapshot.exists() && snapshot.data()?.combos) {
+            return snapshot.data();
+        }
+        const yearStr = String(year ?? '').trim();
+        if (!yearStr || yearStr === 'all' || yearStr === LEGACY_YEAR) return null;
+        const yearNum = Number(yearStr);
+        const yearValues = Number.isFinite(yearNum) ? [yearStr, yearNum] : [yearStr];
+        const yearSnapshot = await getDocs(query(collection(db, 'exams'), where('academicYear', 'in', yearValues)));
+        const yearExams = yearSnapshot.docs.map(record => normalizeExam({ ...record.data(), id: record.id }));
+        return buildCatalogFacets(yearExams);
+    } catch (error) {
+        console.warn('Error loading catalog facets:', error);
+        return null;
+    }
 }
 
 // Listen to real-time exam updates
@@ -287,13 +365,24 @@ export async function updateExam(examId, examData) {
     try {
         const examRef = doc(db, 'exams', examId);
         const countsRef = doc(db, 'settings', 'examCounts');
+        const facetsRef = doc(db, 'settings', 'catalogFacets');
         await runTransaction(db, async transaction => {
-            const [examSnapshot, countsSnapshot] = await Promise.all([transaction.get(examRef), transaction.get(countsRef)]);
+            const [examSnapshot, countsSnapshot, facetsSnapshot] = await Promise.all([
+                transaction.get(examRef),
+                transaction.get(countsRef),
+                transaction.get(facetsRef)
+            ]);
             if (!examSnapshot.exists()) throw new Error('الاختبار غير موجود');
             const previous = examSnapshot.data();
-            const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, previous, { ...previous, ...examData });
-            transaction.update(examRef, { ...examData, updatedAt: new Date().toISOString() });
-            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: new Date().toISOString() }, { merge: true });
+            const nextExam = { ...previous, ...examData };
+            const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, previous, nextExam);
+            const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), previous, nextExam) : null;
+            const now = new Date().toISOString();
+            transaction.update(examRef, { ...examData, updatedAt: now });
+            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
+            if (nextFacets) {
+                transaction.set(facetsRef, { ...nextFacets, updatedAt: now });
+            }
         });
         return true;
     } catch (error) {
@@ -307,12 +396,23 @@ export async function deleteExam(examId) {
     try {
         const examRef = doc(db, 'exams', examId);
         const countsRef = doc(db, 'settings', 'examCounts');
+        const facetsRef = doc(db, 'settings', 'catalogFacets');
         await runTransaction(db, async transaction => {
-            const [examSnapshot, countsSnapshot] = await Promise.all([transaction.get(examRef), transaction.get(countsRef)]);
+            const [examSnapshot, countsSnapshot, facetsSnapshot] = await Promise.all([
+                transaction.get(examRef),
+                transaction.get(countsRef),
+                transaction.get(facetsRef)
+            ]);
             if (!examSnapshot.exists()) return;
-            const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, examSnapshot.data(), null);
+            const previous = examSnapshot.data();
+            const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, previous, null);
+            const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), previous, null) : null;
+            const now = new Date().toISOString();
             transaction.delete(examRef);
-            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: new Date().toISOString() }, { merge: true });
+            transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
+            if (nextFacets) {
+                transaction.set(facetsRef, { ...nextFacets, updatedAt: now });
+            }
         });
         return true;
     } catch (error) {

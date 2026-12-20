@@ -219,6 +219,28 @@ body {
     text-align: center;
 }
 
+.academic-year-badge {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 auto 16px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(13, 148, 136, 0.1);
+    border: 1px solid rgba(13, 148, 136, 0.25);
+    color: var(--teal-dark);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.academic-year-badge svg {
+    flex-shrink: 0;
+    color: var(--secondary-color);
+}
+
 .hero-title {
     font-size: 2rem;
     font-weight: 800;
@@ -1287,6 +1309,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
     }
 
     /* Fix typing animation on mobile — allow text wrapping */
+    .academic-year-badge {
+        font-size: 0.85rem;
+        padding: 4px 12px;
+        margin-bottom: 12px;
+    }
+
     .hero-title.typing-animation {
         white-space: normal;
         border-left: none; /* Removing caret on mobile for better wrapping */

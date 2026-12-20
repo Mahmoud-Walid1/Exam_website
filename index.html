@@ -16,7 +16,7 @@
         rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261202-slide-filters">
+    <link rel="stylesheet" href="css/style.css?v=20261220-year-1448">
 
     <!-- Lord Icon -->
     <script src="https://cdn.lordicon.com/lordicon.js"></script>
@@ -94,6 +94,15 @@
     <!-- Hero Section -->
     <section class="hero">
         <div class="container">
+            <div class="academic-year-badge" aria-label="العام الدراسي ١٤٤٨ هـ">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>العام الدراسي ١٤٤٨ هـ</span>
+            </div>
             <h2 class="hero-title typing-animation" id="heroTitle">اختبارات محاكية احترافية لجميع المراحل الدراسية</h2>
             <p class="hero-description">
                 نوفر لك اختبارات فترية وفترية مركزية ومركزية نهائية متميزة ومعدة بعناية فائقة لجميع المراحل والمواد الدراسية.
@@ -110,7 +119,7 @@
                     <div class="stat-card-icon central" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></div>
                     <div class="stat-card-content">
                         <span class="stat-card-number skeleton-number" id="statTotalExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label">إجمالي الاختبارات الموجودة</span>
+                        <span class="stat-card-label" title="إجمالي اختبارات عام ١٤٤٨ هـ">إجمالي الاختبارات الموجودة</span>
                     </div>
                 </div>
                 <!-- Visits Counter -->
@@ -143,7 +152,7 @@
                     </div>
                     <div class="stat-card-content">
                         <span class="stat-card-number skeleton-number" id="statCentralExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label" title="الإجمالي في مكتبة الموقع">اختبارات عامة موجودة</span>
+                        <span class="stat-card-label" title="إجمالي اختبارات عام ١٤٤٨ هـ">اختبارات عامة موجودة</span>
                     </div>
                 </div>
 
@@ -160,7 +169,7 @@
                     </div>
                     <div class="stat-card-content">
                         <span class="stat-card-number skeleton-number" id="statFinalExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label" title="الإجمالي في مكتبة الموقع">اختبارات فترية موجودة</span>
+                        <span class="stat-card-label" title="إجمالي اختبارات عام ١٤٤٨ هـ">اختبارات فترية موجودة</span>
                     </div>
                 </div>
             </div>
@@ -177,11 +186,6 @@
                     <input type="text" id="smartSearchInput" placeholder="ما هو الاختبار الذي تبحث عنه؟" autocomplete="off">
                 </div>
                 <div class="search-suggestions" id="searchSuggestions"></div>
-            </div>
-
-            <div class="terms-tabs-container" role="group" aria-label="العام الدراسي">
-                <button type="button" class="term-tab active" data-year="1448" aria-pressed="true">١٤٤٨ هـ</button>
-                <button type="button" class="term-tab" data-year="1447" aria-pressed="false">١٤٤٧ هـ</button>
             </div>
 
             <!-- Terms Tabs (Top Level) -->
@@ -419,8 +423,8 @@
     <!-- Page logic is handled by module scripts below -->
 
     <!-- Main JavaScript -->
-    <script src="js/firebase-data.js?v=20261016-types" type="module"></script>
-    <script src="js/main.js?v=20261202-slide-filters" type="module"></script>
+    <script src="js/firebase-data.js?v=20261220-smart-filters" type="module"></script>
+    <script src="js/main.js?v=20261220-smart-filters" type="module"></script>
 </body>
 
 </html>

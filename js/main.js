@@ -2,17 +2,19 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
+import { getAvailableFacetOptions } from './catalog-facets.js?v=20261220-smart-filters';
 // ========================================
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261202-academic-year';
+import { initializeSubjects, getSubjects, getExamsPage, getExamCountsByYear, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261220-smart-filters';
 
 let allExams = [];
+let catalogFacets = null;
 let catalogPager;
 let catalogKey = '';
 let academicSettings = resolveAcademicSettings();
-let currentYear = '1448';
+const currentYear = '1448';
 let currentTerm = 'all';
 let currentGrade = 'all';
 let currentGradeLevel = 'all';
@@ -302,7 +304,7 @@ async function loadExamStats() {
     const centralEl = document.getElementById('statCentralExamsCount');
     const totalEl = document.getElementById('statTotalExamsCount');
     try {
-        const counts = await getExamCounts();
+        const counts = await getExamCountsByYear(currentYear);
         finishStatLoading(finalEl, counts.periodic);
         finishStatLoading(centralEl, counts.centralFinal ?? counts.central);
         finishStatLoading(totalEl, counts.total);
@@ -345,6 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initializeSubjects();
     await loadSubjects();
     await loadExamTypes();
+    catalogFacets = await getCatalogFacets(currentYear);
     setupFilters();
     setupCatalogControls();
     setupQuickViewModal();
@@ -573,6 +576,7 @@ function setupFilters() {
             termTabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
             currentTerm = tab.dataset.term;
+            syncDependentFilters();
             filterExams();
         });
     });
@@ -584,7 +588,7 @@ function setupFilters() {
         currentGradeLevel = 'all';
         currentSubject = 'all';
         updateGradeLevelFilter();
-        updateSubjectFilter();
+        syncDependentFilters();
         filterExams();
     });
 
@@ -592,6 +596,7 @@ function setupFilters() {
     const gradeLevelSelect = document.getElementById('gradeLevelFilter');
     gradeLevelSelect.addEventListener('change', (e) => {
         currentGradeLevel = e.target.value;
+        syncDependentFilters();
         filterExams();
     });
 
@@ -599,6 +604,7 @@ function setupFilters() {
     const subjectSelect = document.getElementById('subjectFilter');
     subjectSelect.addEventListener('change', (e) => {
         currentSubject = e.target.value;
+        syncDependentFilters();
         filterExams();
     });
 
@@ -608,6 +614,7 @@ function setupFilters() {
 
     typeSelect.addEventListener('change', (e) => {
         currentExamType = e.target.value;
+        syncDependentFilters();
         filterExams();
     });
 
@@ -620,7 +627,7 @@ function setupFilters() {
     }
 
     updateGradeLevelFilter();
-    updateSubjectFilter();
+    syncDependentFilters();
     
     // Initial custom select for Grade
     updateCustomSelect(document.getElementById('gradeFilter'));
@@ -656,16 +663,41 @@ function updateGradeLevelFilter() {
     updateCustomSelect(gradeLevelSelect);
 }
 
-// Update subject filter based on selected grade
+const PERIOD_LABELS = {
+    'فترة أولى': 'الفترة الأولى',
+    'فترة ثانية': 'الفترة الثانية'
+};
+
+// Cascade available options strictly in order: subject -> examType -> period.
+function syncDependentFilters() {
+    updateSubjectFilter();
+    updateExamTypeFilter();
+    updatePeriodFilter();
+}
+
+// Update subject filter based on selected stage and available facets
 function updateSubjectFilter() {
     const subjectSelect = document.getElementById('subjectFilter');
     subjectSelect.innerHTML = '<option value="all">الكل</option>';
 
-    let subjects = [];
-    if (currentGrade === 'all') {
-        subjects = [...new Set(Object.values(allSubjects).flat())];
-    } else {
-        subjects = allSubjects[currentGrade] || [];
+    const baseSubjects = currentGrade === 'all'
+        ? [...new Set(Object.values(allSubjects).flat())]
+        : (allSubjects[currentGrade] || []);
+
+    const available = getAvailableFacetOptions(catalogFacets, {
+        academicYear: currentYear,
+        term: currentTerm,
+        grade: currentGrade,
+        gradeLevel: currentGradeLevel
+    });
+
+    let subjects = baseSubjects;
+    if (available) {
+        const availableSet = new Set(available.subjects);
+        subjects = [
+            ...baseSubjects.filter(s => availableSet.has(s)),
+            ...available.subjects.filter(s => !baseSubjects.includes(s))
+        ];
     }
 
     subjects.forEach(subject => {
@@ -684,27 +716,104 @@ function updateSubjectFilter() {
     updateCustomSelect(subjectSelect);
 }
 
-// Update exam type filter
+// Update exam type filter based on upstream selections and available facets
 function updateExamTypeFilter() {
     const typeSelect = document.getElementById('examTypeFilter');
     typeSelect.innerHTML = '<option value="all">الكل</option>';
-    
-    const types = [...new Set([...CURRENT_EXAM_TYPES, ...allExamTypes, ...allExams.map(exam => exam.examType).filter(Boolean), ...(currentExamType === 'all' ? [] : [currentExamType])])];
+
+    const available = getAvailableFacetOptions(catalogFacets, {
+        academicYear: currentYear,
+        term: currentTerm,
+        grade: currentGrade,
+        gradeLevel: currentGradeLevel,
+        subject: currentSubject
+    });
+
+    let types = [];
+    if (available) {
+        const availableSet = new Set(available.examTypes);
+        types = [
+            ...CURRENT_EXAM_TYPES.filter(t => availableSet.has(t)),
+            ...available.examTypes.filter(t => !CURRENT_EXAM_TYPES.includes(t))
+        ];
+    } else {
+        types = [...new Set([
+            ...CURRENT_EXAM_TYPES,
+            ...allExamTypes,
+            ...allExams.map(exam => exam.examType).filter(Boolean),
+            ...(currentExamType === 'all' ? [] : [currentExamType])
+        ])];
+    }
+
     types.forEach(type => {
         const opt = document.createElement('option');
         opt.value = type;
         opt.textContent = type;
         typeSelect.appendChild(opt);
     });
-    typeSelect.value = currentExamType;
+
+    if (types.includes(currentExamType)) {
+        typeSelect.value = currentExamType;
+    } else {
+        currentExamType = 'all';
+        typeSelect.value = 'all';
+    }
     updateCustomSelect(typeSelect);
+}
+
+// Show only applicable periods; hide the period box when none exist for the selection
+function updatePeriodFilter() {
+    const periodBox = document.getElementById('periodFilterBox');
+    const periodSelect = document.getElementById('periodFilter');
+    if (!periodSelect || !periodBox) return;
+
+    const available = getAvailableFacetOptions(catalogFacets, {
+        academicYear: currentYear,
+        term: currentTerm,
+        grade: currentGrade,
+        gradeLevel: currentGradeLevel,
+        subject: currentSubject,
+        examType: currentExamType
+    });
+
+    if (available && available.periods.length === 0) {
+        currentExamPeriod = 'all';
+        periodSelect.value = 'all';
+        periodBox.style.display = 'none';
+        updateCustomSelect(periodSelect);
+        return;
+    }
+
+    periodBox.style.display = 'flex';
+    const defaultOrder = ['فترة أولى', 'فترة ثانية'];
+    const periods = available
+        ? [
+            ...defaultOrder.filter(p => available.periods.includes(p)),
+            ...available.periods.filter(p => !defaultOrder.includes(p))
+        ]
+        : defaultOrder;
+
+    periodSelect.innerHTML = '<option value="all">جميع الفترات</option>';
+    periods.forEach(period => {
+        const opt = document.createElement('option');
+        opt.value = period;
+        opt.textContent = PERIOD_LABELS[period] || period;
+        periodSelect.appendChild(opt);
+    });
+
+    if (periods.includes(currentExamPeriod)) {
+        periodSelect.value = currentExamPeriod;
+    } else {
+        currentExamPeriod = 'all';
+        periodSelect.value = 'all';
+    }
+    updateCustomSelect(periodSelect);
 }
 
 // Only explicit pagination clicks request subsequent batches.
 function setupPagedCatalog() {
     catalogPager = new ExamPager(getExamsPage, state => {
         allExams = state.exams;
-        updateExamTypeFilter();
         renderFilteredExams();
     }, { matches: matchesExamFilters });
     document.getElementById('loadMoreExamsBtn').addEventListener('click', () => catalogPager.more());
@@ -745,7 +854,7 @@ function renderFilteredExams() {
 
     const state = catalogPager;
     filteredExams = filteredExams.slice(0, state.visibleLimit);
-    document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
+    document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ١٤٤٨ هـ • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
     document.querySelector('.no-exams-title').textContent = state.canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
     displayExams(filteredExams);
@@ -1035,31 +1144,11 @@ function resetLibraryFilters() {
     document.getElementById('gradeFilter').value = 'all';
     updateCustomSelect(document.getElementById('gradeFilter'));
     updateGradeLevelFilter();
-    updateSubjectFilter();
-    updateExamTypeFilter();
-    const periodSelect = document.getElementById('periodFilter');
-    if (periodSelect) {
-        periodSelect.value = 'all';
-        updateCustomSelect(periodSelect);
-    }
+    syncDependentFilters();
     filterExams();
 }
 
 function setupCatalogControls() {
-    const yearButtons = document.querySelectorAll('[data-year]');
-    yearButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            currentYear = button.dataset.year;
-            yearButtons.forEach(option => {
-                const selected = option === button;
-                option.classList.toggle('active', selected);
-                option.setAttribute('aria-pressed', String(selected));
-            });
-            filterExams();
-        });
-    });
-
-
     document.getElementById('resetFiltersBtn').addEventListener('click', resetLibraryFilters);
     document.querySelectorAll('[data-term]').forEach(tab => tab.addEventListener('click', updateTermTabs));
     updateTermTabs();
