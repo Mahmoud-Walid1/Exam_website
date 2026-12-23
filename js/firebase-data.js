@@ -313,7 +313,8 @@ export async function getCatalogFacets(year) {
 export async function getExamsPage({ filters = {}, cursor = null, pageSize = 12, simpleQuery = false } = {}) {
     const size = Math.max(1, Math.min(24, pageSize));
     const conditions = [];
-    // Legacy records can lack academicYear/term, so keep those checks in the client.
+    if (filters.term && filters.term !== 'all') conditions.push(where('term', '==', filters.term));
+    // Legacy records can lack academicYear, so keep that check in the client.
     if (filters.academicYear && filters.academicYear !== 'all' && filters.academicYear !== LEGACY_YEAR) {
         conditions.push(where('academicYear', 'in', [filters.academicYear, Number(filters.academicYear)]));
     }

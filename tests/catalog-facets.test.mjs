@@ -9,6 +9,7 @@ const facetsUrl = asModule(
 );
 
 const {
+    getTermCounts,
     facetKeyForExam,
     parseFacetKey,
     buildCatalogFacets,
@@ -48,6 +49,9 @@ const mixedYears = buildCatalogFacets([
     { ...science, term: 'الفصل الثاني', examType: 'اختبار مركزي' },
     { ...science, academicYear: '1447', term: 'الفصل الثاني', examType: 'اختبار نهائي' }
 ]);
+assert.deepEqual(getTermCounts(mixedYears, 'الفصل الأول'), { total: 1, periodic: 0, centralFinal: 0 });
+assert.deepEqual(getTermCounts(mixedYears, 'الفصل الثاني'), { total: 2, periodic: 0, centralFinal: 1 });
+assert.equal(getTermCounts(null, 'الفصل الأول'), null);
 const catalog = { ...science, academicYear: 'all', term: 'all' };
 assert.deepEqual(getAvailableFacetOptions(mixedYears, catalog).examTypes,
     ['اختبار فتري مركزي', 'الاختبار المركزي النهائي', 'اختبار نهائي']);

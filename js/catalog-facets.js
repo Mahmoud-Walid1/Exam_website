@@ -1,4 +1,4 @@
-import { getExamYear, getExamPeriod, normalizeExamType } from './academic.js?v=20261016-types';
+import { CENTRAL_EXAM_TYPE, getExamYear, getExamPeriod, normalizeExamType } from './academic.js?v=20261016-types';
 
 const SEP = '|';
 const cleanPart = value => String(value ?? '').trim().replaceAll(SEP, '/');
@@ -46,6 +46,19 @@ export function changeCatalogFacets(saved, before, after) {
         combos[afterKey] = (combos[afterKey] || 0) + 1;
     }
     return { version: 1, combos };
+}
+
+export function getTermCounts(facets, term) {
+    if (!facets?.combos) return null;
+    const counts = { total: 0, periodic: 0, centralFinal: 0 };
+    for (const [key, count] of Object.entries(facets.combos)) {
+        const row = parseFacetKey(key);
+        if (row.term !== term || !Number.isInteger(count) || count < 1) continue;
+        counts.total += count;
+        if (row.examType === 'اختبار فتري') counts.periodic += count;
+        if (normalizeExamType(row.examType) === CENTRAL_EXAM_TYPE) counts.centralFinal += count;
+    }
+    return counts;
 }
 
 export function getAvailableFacetOptions(facets, filters = {}) {

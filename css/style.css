@@ -486,8 +486,14 @@ lord-icon.icon-xlarge {
 }
 .terms-tabs-container:dir(rtl) { --tab-direction: -1; }
 .terms-tabs-container:has(.term-tab:nth-child(3):not([hidden])) { --tab-count: 3; }
-.terms-tabs-container:has(.term-tab:nth-child(2).active) { --tab-index: 1; }
+.terms-tabs-container:has(.term-tab:first-child:not([hidden])):has(.term-tab:nth-child(2).active) { --tab-index: 1; }
 .terms-tabs-container:has(.term-tab:nth-child(3).active) { --tab-index: 2; }
+
+.terms-tabs-container:has([data-term="all"][hidden]) {
+    --tab-count: 1;
+    --tab-index: 0;
+}
+.term-tab.active:disabled { cursor: default; opacity: 1; }
 
 .terms-tabs-container::before {
     content: "";

@@ -2,12 +2,12 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
-import { getAvailableFacetOptions } from './catalog-facets.js?v=20261220-smart-filters';
+import { getAvailableFacetOptions, getTermCounts } from './catalog-facets.js?v=20261223-term';
 // ========================================
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261220-smart-filters';
+import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261223-term';
 
 let allExams = [];
 let catalogFacets = null;
@@ -15,7 +15,7 @@ let catalogPager;
 let catalogKey = '';
 let academicSettings = resolveAcademicSettings();
 const catalogYear = 'all';
-let currentTerm = 'all';
+let currentTerm = academicSettings.activeTerm;
 let currentGrade = 'all';
 let currentGradeLevel = 'all';
 let currentSubject = 'all';
@@ -299,12 +299,15 @@ function finishStatLoading(element, value) {
 }
 
 // Library totals stay independent of pagination, search and filters.
-async function loadExamStats() {
+async function loadExamStats(facetsPromise) {
     const finalEl = document.getElementById('statFinalExamsCount');
     const centralEl = document.getElementById('statCentralExamsCount');
     const totalEl = document.getElementById('statTotalExamsCount');
     try {
-        const counts = await getExamCounts();
+        const counts = academicSettings.showSecondTerm
+            ? await getExamCounts()
+            : getTermCounts(await facetsPromise, currentTerm);
+        if (!counts) throw new Error('Missing catalog facets');
         finishStatLoading(finalEl, counts.periodic);
         finishStatLoading(centralEl, counts.centralFinal ?? counts.central);
         finishStatLoading(totalEl, counts.total);
@@ -318,12 +321,15 @@ async function loadExamStats() {
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', async () => {
-    loadExamStats();
+    const facetsPromise = getCatalogFacets(catalogYear);
     try {
         const settings = await getGeneralSettings();
         academicSettings = resolveAcademicSettings(settings);
+        currentTerm = academicSettings.showSecondTerm ? 'all' : academicSettings.activeTerm;
         updateTermTabs();
     } catch(e) { console.error('Error loading default setting', e); }
+
+    loadExamStats(facetsPromise);
 
     // Increment and fetch visits count
     try {
@@ -347,7 +353,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initializeSubjects();
     await loadSubjects();
     await loadExamTypes();
-    catalogFacets = await getCatalogFacets(catalogYear);
+    catalogFacets = await facetsPromise;
     setupFilters();
     setupCatalogControls();
     setupQuickViewModal();
@@ -573,9 +579,9 @@ function setupFilters() {
     const termTabs = document.querySelectorAll('[data-term]');
     termTabs.forEach(tab => {
         tab.addEventListener('click', () => {
-            termTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
+            if (tab.hidden || tab.disabled) return;
             currentTerm = tab.dataset.term;
+            updateTermTabs();
             syncDependentFilters();
             filterExams();
         });
@@ -834,7 +840,7 @@ function renderFilteredExams() {
     filteredExams = filteredExams.slice(0, state.visibleLimit);
     document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
-    if (!state.canLoadMore && !filteredExams.length && currentTerm !== 'all') {
+    if (academicSettings.showSecondTerm && !state.canLoadMore && !filteredExams.length && currentTerm !== 'all') {
         document.getElementById('noExamsSubtitle').textContent = 'جرّب اختيار «كل الفصول» أو تغيير فلاتر البحث.';
     }
     document.querySelector('.no-exams-title').textContent = state.canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
@@ -1111,7 +1117,8 @@ function initScrollToTop() {
 
 function updateTermTabs() {
     document.querySelectorAll('[data-term]').forEach(tab => {
-        tab.hidden = tab.dataset.term === 'الفصل الثاني' && !academicSettings.showSecondTerm;
+        tab.hidden = !academicSettings.showSecondTerm && tab.dataset.term !== 'الفصل الأول';
+        tab.disabled = !academicSettings.showSecondTerm;
         tab.classList.toggle('active', tab.dataset.term === currentTerm);
         tab.setAttribute('aria-pressed', String(tab.dataset.term === currentTerm));
     });
@@ -1131,7 +1138,6 @@ function resetLibraryFilters() {
 
 function setupCatalogControls() {
     document.getElementById('resetFiltersBtn').addEventListener('click', resetLibraryFilters);
-    document.querySelectorAll('[data-term]').forEach(tab => tab.addEventListener('click', updateTermTabs));
     updateTermTabs();
 }
 
