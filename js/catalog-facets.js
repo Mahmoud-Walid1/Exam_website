@@ -81,7 +81,7 @@ export function getAvailableFacetOptions(facets, filters = {}) {
 
     const subjects = [...new Set(baseMatches.map(r => r.subject).filter(Boolean))];
     const subjectMatches = filters.subject && filters.subject !== 'all'
-        ? baseMatches.filter(r => r.subject === filters.subject)
+        ? baseMatches.filter(r => [filters.subject].flat().includes(r.subject))
         : baseMatches;
 
     const examTypes = [...new Set(subjectMatches.map(r => r.examType).filter(Boolean))];

@@ -38,3 +38,8 @@ assert.equal(isInAcademicScope({}, '1448', 'الفصل الأول'), false);
 assert.equal(isInAcademicScope({}, '1447', 'الفصل الأول'), true);
 assert.equal(isInAcademicScope({ academicYear: '1448', term: 'الفصل الثاني' }, '1448', 'الفصل الأول'), false);
 console.log('Academic year, archive and term checks passed.');
+
+const multi = { subject: ['علوم', 'رياضيات'] };
+assert.ok(matchesExamFilters({subject:'علوم'}, multi));
+assert.ok(matchesExamFilters({subject:'رياضيات'}, multi));
+assert.ok(!matchesExamFilters({subject:'لغتي'}, multi));

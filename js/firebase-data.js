@@ -24,7 +24,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 // Default subjects for each grade
-const DEFAULT_SUBJECTS = {
+export const DEFAULT_SUBJECTS = {
     'ابتدائي': ['لغتي', 'رياضيات', 'علوم', 'دراسات اجتماعية', 'دراسات إسلامية'],
     'متوسط': ['لغة عربية', 'رياضيات', 'علوم', 'دراسات اجتماعية', 'لغة إنجليزية'],
     'ثانوي': ['لغة عربية', 'رياضيات', 'فيزياء', 'كيمياء', 'أحياء', 'لغة إنجليزية']
@@ -337,7 +337,10 @@ export async function getExamsPage({ filters = {}, cursor = null, pageSize = 12,
     }
     for (const field of ['subject', 'grade', 'gradeLevel', 'examType']) {
         if (filters[field] && filters[field] !== 'all') {
-            if (field === 'examType' && normalizeExamType(filters[field]) === CENTRAL_EXAM_TYPE) conditions.push(where(field, 'in', CENTRAL_EXAM_ALIASES));
+            if (field === 'subject' && Array.isArray(filters.subject)) {
+                const maxValues = normalizeExamType(filters.examType) === CENTRAL_EXAM_TYPE ? 10 : 30;
+                if (filters.subject.length <= maxValues) conditions.push(where(field, 'in', filters.subject));
+            } else if (field === 'examType' && normalizeExamType(filters[field]) === CENTRAL_EXAM_TYPE) conditions.push(where(field, 'in', CENTRAL_EXAM_ALIASES));
             else conditions.push(where(field, '==', filters[field]));
         }
     }

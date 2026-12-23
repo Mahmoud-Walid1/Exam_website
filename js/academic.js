@@ -37,6 +37,10 @@ export function matchesExamFilters(exam, filters = {}) {
     if (filters.academicYear && filters.academicYear !== 'all' && getExamYear(exam) !== filters.academicYear) return false;
     if (filters.term && filters.term !== 'all' && (exam.term || 'الفصل الأول') !== filters.term) return false;
     for (const field of ['grade', 'gradeLevel', 'subject', 'examType']) {
+        if (field === 'subject' && Array.isArray(filters.subject)) {
+            if (!filters.subject.includes(exam.subject)) return false;
+            continue;
+        }
         if (filters[field] && filters[field] !== 'all' && (field === 'examType' ? normalizeExamType(exam[field]) !== normalizeExamType(filters[field]) : exam[field] !== filters[field])) return false;
     }
     return !filters.examPeriod || filters.examPeriod === 'all' || getExamPeriod(exam) === filters.examPeriod;

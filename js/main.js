@@ -1,14 +1,14 @@
-import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261223-types';
+import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261223-subjects';
 import { catalogFilters, mixGrades, resolveFeaturedType, featuredHeading } from './featured-exams.js?v=20261223-featured';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
-import { enhanceSelect } from './select-menu.js';
+import { enhanceSelect } from './select-menu.js?v=20261223-subjects';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
-import { getAvailableFacetOptions, getTermCounts } from './catalog-facets.js?v=20261223-stats';
+import { getAvailableFacetOptions, getTermCounts } from './catalog-facets.js?v=20261223-subjects';
 // ========================================
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261223-term';
+import { DEFAULT_SUBJECTS, getSubjects, getExamsPage, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261223-subjects';
 
 let allExams = [];
 let catalogFacets = null;
@@ -144,7 +144,7 @@ function preprocessQuery(rawQuery) {
     return normalizeText(rawQuery);
 }
 
-let allSubjects = {};
+let allSubjects = DEFAULT_SUBJECTS;
 let allExamTypes = [];
 
 // Advanced Arabic NLP Fuzzy Match for Typos
@@ -321,7 +321,12 @@ async function loadExamStats(facetsPromise) {
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', async () => {
+    setupFilters();
+    setupCatalogControls();
+    setupQuickViewModal();
     const facetsPromise = getCatalogFacets(catalogYear);
+    const optionsPromise = Promise.all([getSubjects(), getExamTypes(), facetsPromise]);
+    loadVisits();
     try {
         const settings = await getGeneralSettings();
         academicSettings = resolveAcademicSettings(settings);
@@ -332,6 +337,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     loadExamStats(facetsPromise);
 
+    const [subjects, types, facets] = await optionsPromise;
+    if (Object.keys(subjects).length) allSubjects = subjects;
+    allExamTypes = types;
+    catalogFacets = facets;
+    featuredExamType = resolveFeaturedType(featuredExamType, allExamTypes);
+    syncDependentFilters();
+    setupPagedCatalog();
+    await updateTicker();
+    initTypingAnimation();
+    initWhatsAppWidget();
+    initScrollToTop();
+});
+
+async function loadVisits() {
     // Increment and fetch visits count
     try {
         const hasVisited = sessionStorage.getItem('site_visited');
@@ -351,29 +370,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         finishStatLoading(document.getElementById('statVisitsCount'), null);
     }
 
-    await initializeSubjects();
-    await loadSubjects();
-    await loadExamTypes();
-    featuredExamType = resolveFeaturedType(featuredExamType, allExamTypes);
-    catalogFacets = await facetsPromise;
-    setupFilters();
-    setupCatalogControls();
-    setupQuickViewModal();
-    setupPagedCatalog();
-    await updateTicker(); // Load ticker items
-    initTypingAnimation(); // Start typing animation
-    initWhatsAppWidget(); // Start WhatsApp widget logic
-    initScrollToTop(); // Start Scroll-to-top logic
-});
-
-// Load subjects from Firebase
-async function loadSubjects() {
-    allSubjects = await getSubjects();
-}
-
-async function loadExamTypes() {
-    allExamTypes = await getExamTypes();
-    updateExamTypeFilter();
 }
 
 // Setup filter inputs
@@ -610,8 +606,9 @@ function setupFilters() {
     // Subject Select
     const subjectSelect = document.getElementById('subjectFilter');
     subjectSelect.addEventListener('change', (e) => {
-        currentSubject = e.target.value;
-        syncDependentFilters();
+        const selected = [...e.target.selectedOptions].map(option => option.value).filter(value => value !== 'all');
+        currentSubject = selected.length > 1 ? selected : selected[0] || 'all';
+        updatePeriodFilter();
         filterExams();
     });
 
@@ -674,47 +671,16 @@ function syncDependentFilters() {
     updatePeriodFilter();
 }
 
-// Update subject filter based on selected stage and available facets
+// Keep subject choices independent of the stage, class and featured type.
 function updateSubjectFilter() {
     const subjectSelect = document.getElementById('subjectFilter');
-    subjectSelect.innerHTML = '<option value="all">الكل</option>';
-
-    const baseSubjects = currentGrade === 'all'
-        ? [...new Set(Object.values(allSubjects).flat())]
-        : (allSubjects[currentGrade] || []);
-
-    const available = getAvailableFacetOptions(catalogFacets, {
-        academicYear: catalogYear,
-        term: currentTerm,
-        grade: currentGrade,
-        gradeLevel: currentGradeLevel
-    });
-
-    let subjects = baseSubjects;
-    if (available) {
-        const availableSet = new Set(available.subjects);
-        subjects = [
-            ...baseSubjects.filter(s => availableSet.has(s)),
-            ...available.subjects.filter(s => !baseSubjects.includes(s))
-        ];
-    }
-
-    // Keep the teacher's subject when switching between classes with different coverage.
-    if (currentSubject !== 'all' && baseSubjects.includes(currentSubject) && !subjects.includes(currentSubject)) {
-        subjects.push(currentSubject);
-    }
-    subjects.forEach(subject => {
-        const opt = document.createElement('option');
-        opt.value = subject;
-        opt.textContent = subject;
-        subjectSelect.appendChild(opt);
-    });
-
-    if (subjects.includes(currentSubject)) {
-        subjectSelect.value = currentSubject;
-    } else {
-        currentSubject = 'all';
-        subjectSelect.value = 'all';
+    const selected = [currentSubject].flat();
+    const subjects = new Set([...Object.values(allSubjects).flat(),
+        ...(getAvailableFacetOptions(catalogFacets)?.subjects || []), ...selected]);
+    subjects.delete('all');
+    subjectSelect.replaceChildren(new Option('الكل', 'all', false, currentSubject === 'all'));
+    for (const subject of subjects) {
+        if (subject) subjectSelect.add(new Option(subject, subject, false, selected.includes(subject)));
     }
     updateCustomSelect(subjectSelect);
 }

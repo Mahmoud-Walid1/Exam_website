@@ -28,12 +28,35 @@ export function enhanceSelect(select) {
     list.id = select.id + '-options';
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', label);
+    if (select.multiple) list.setAttribute('aria-multiselectable', 'true');
     list.dir = 'rtl';
     list.hidden = true;
     trigger.setAttribute('aria-controls', list.id);
     select.hidden = true;
     select.after(trigger);
     document.body.append(list);
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'ابحث عن مادة';
+    search.setAttribute('aria-label', search.placeholder);
+    search.className = 'subject-search';
+    search.addEventListener('input', () => {
+        const query = search.value.trim();
+        options.forEach((option, index) => {
+            list.children[index].hidden = !option.textContent.includes(query);
+        });
+        highlighted = options.findIndex((_, index) => !list.children[index].hidden);
+        menu.position();
+    });
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { menu.close(); trigger.focus(); }
+        if (['ArrowDown', 'Enter'].includes(event.key) && highlighted >= 0) {
+            event.preventDefault();
+            trigger.focus({ preventScroll: true });
+            if (event.key === 'Enter') choose(highlighted);
+            else highlight(highlighted);
+        }
+    });
     let options = [];
     let highlighted = 0;
     let typed = '';
@@ -65,21 +88,31 @@ export function enhanceSelect(select) {
             menu.close();
             options = [...select.options].filter(option => !option.disabled);
             trigger.disabled = select.disabled || !options.length;
-            trigger.textContent = select.selectedOptions[0]?.textContent || 'اختر';
+            const names = [...select.selectedOptions].map(option => option.textContent);
+            trigger.textContent = names.length > 1 ? 'المواد المحددة (' + names.length + ')' : names[0] || 'اختر';
+            if (select.multiple) trigger.title = names.join('، ');
             list.replaceChildren(...options.map((option, index) => {
                 const item = document.createElement('div');
                 item.className = 'select-menu-option';
                 item.id = list.id + '-' + index;
                 item.setAttribute('role', 'option');
-                item.setAttribute('aria-selected', String(option.value === select.value));
+                item.setAttribute('aria-selected', String(option.selected));
                 item.textContent = option.textContent;
                 item.addEventListener('click', () => choose(index));
                 return item;
             }));
+            if (select.multiple && options.length > 10) {
+                search.value = '';
+                list.append(search);
+            }
         }
     };
     function highlight(index) {
-        highlighted = Math.max(0, Math.min(options.length - 1, index));
+        const visible = options.map((_, i) => i).filter(i => !list.children[i].hidden);
+        if (!visible.length) return;
+        highlighted = index < highlighted
+            ? visible.filter(i => i <= index).at(-1) ?? visible[0]
+            : visible.find(i => i >= index) ?? visible.at(-1);
         [...list.children].forEach((item, i) => item.classList.toggle('highlighted', i === highlighted));
         const item = list.children[highlighted];
         if (item) {
@@ -89,6 +122,8 @@ export function enhanceSelect(select) {
     }
     function open() {
         activeMenu?.close();
+        search.value = '';
+        for (const item of list.children) item.hidden = false;
         activeMenu = menu;
         list.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
@@ -97,16 +132,38 @@ export function enhanceSelect(select) {
     }
     function choose(index) {
         if (!options[index]) return;
+        if (select.multiple) {
+            const option = options[index];
+            if (option.value === 'all') select.value = 'all';
+            else {
+                option.selected = !option.selected;
+                options[0].selected = !options.slice(1).some(item => item.selected);
+            }
+            const offset = list.scrollTop;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            trigger.focus({ preventScroll: true });
+            activeMenu = menu;
+            list.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            menu.position();
+            list.scrollTop = offset;
+            highlight(index);
+            return;
+        }
         select.value = options[index].value;
         menu.refresh();
         select.dispatchEvent(new Event('change', { bubbles: true }));
         trigger.focus({ preventScroll: true });
     }
     trigger.addEventListener('click', () => activeMenu === menu ? menu.close() : open());
-    list.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') event.preventDefault(); });
+    list.addEventListener('pointerdown', event => { if (event.target !== search && event.pointerType === 'mouse') event.preventDefault(); });
     trigger.addEventListener('keydown', event => {
         const isOpen = activeMenu === menu;
-        if (event.key === 'Tab') { menu.close(); return; }
+        if (event.key === 'Tab') {
+            if (isOpen && !event.shiftKey && search.isConnected) { event.preventDefault(); search.focus(); }
+            else menu.close();
+            return;
+        }
         if (event.key === 'Escape') { event.preventDefault(); menu.close(); return; }
         if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(event.key)) {
             event.preventDefault();
