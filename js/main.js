@@ -7,14 +7,14 @@ import { getAvailableFacetOptions } from './catalog-facets.js?v=20261220-smart-f
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getExamCountsByYear, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261220-smart-filters';
+import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261220-smart-filters';
 
 let allExams = [];
 let catalogFacets = null;
 let catalogPager;
 let catalogKey = '';
 let academicSettings = resolveAcademicSettings();
-const currentYear = '1448';
+const catalogYear = 'all';
 let currentTerm = 'all';
 let currentGrade = 'all';
 let currentGradeLevel = 'all';
@@ -304,7 +304,7 @@ async function loadExamStats() {
     const centralEl = document.getElementById('statCentralExamsCount');
     const totalEl = document.getElementById('statTotalExamsCount');
     try {
-        const counts = await getExamCountsByYear(currentYear);
+        const counts = await getExamCounts();
         finishStatLoading(finalEl, counts.periodic);
         finishStatLoading(centralEl, counts.centralFinal ?? counts.central);
         finishStatLoading(totalEl, counts.total);
@@ -347,7 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initializeSubjects();
     await loadSubjects();
     await loadExamTypes();
-    catalogFacets = await getCatalogFacets(currentYear);
+    catalogFacets = await getCatalogFacets(catalogYear);
     setupFilters();
     setupCatalogControls();
     setupQuickViewModal();
@@ -502,7 +502,7 @@ function setupFilters() {
         const processedQuery = wasEnglishKeyboard ? convertEnglishToArabic(query) : query;
 
         // Score all exams
-        const scored = allExams.filter(exam => matchesExamFilters(exam, { academicYear: currentYear, term: currentTerm }))
+        const scored = allExams.filter(exam => matchesExamFilters(exam, { academicYear: catalogYear, term: currentTerm }))
             .map(exam => ({ exam, score: scoreExam(exam, query) }))
             .filter(item => item.score > 0)
             .sort((a, b) => b.score - a.score)
@@ -685,7 +685,7 @@ function updateSubjectFilter() {
         : (allSubjects[currentGrade] || []);
 
     const available = getAvailableFacetOptions(catalogFacets, {
-        academicYear: currentYear,
+        academicYear: catalogYear,
         term: currentTerm,
         grade: currentGrade,
         gradeLevel: currentGradeLevel
@@ -722,7 +722,7 @@ function updateExamTypeFilter() {
     typeSelect.innerHTML = '<option value="all">الكل</option>';
 
     const available = getAvailableFacetOptions(catalogFacets, {
-        academicYear: currentYear,
+        academicYear: catalogYear,
         term: currentTerm,
         grade: currentGrade,
         gradeLevel: currentGradeLevel,
@@ -768,7 +768,7 @@ function updatePeriodFilter() {
     if (!periodSelect || !periodBox) return;
 
     const available = getAvailableFacetOptions(catalogFacets, {
-        academicYear: currentYear,
+        academicYear: catalogYear,
         term: currentTerm,
         grade: currentGrade,
         gradeLevel: currentGradeLevel,
@@ -823,7 +823,7 @@ function setupPagedCatalog() {
 function filterExams() {
     if (!catalogPager) return;
     const filters = {
-        academicYear: currentYear, term: currentTerm, grade: currentGrade,
+        academicYear: catalogYear, term: currentTerm, grade: currentGrade,
         gradeLevel: currentGradeLevel, subject: currentSubject, examType: currentExamType,
         examPeriod: currentExamPeriod
     };
@@ -854,7 +854,7 @@ function renderFilteredExams() {
 
     const state = catalogPager;
     filteredExams = filteredExams.slice(0, state.visibleLimit);
-    document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ١٤٤٨ هـ • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
+    document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
     document.querySelector('.no-exams-title').textContent = state.canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
     displayExams(filteredExams);

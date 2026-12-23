@@ -42,6 +42,18 @@ assert.equal(changeCatalogFacets(null, null, sample), null);
 assert.equal(changeCatalogFacets({}, null, sample), null);
 assert.equal(getAvailableFacetOptions(null, { academicYear: '1448' }), null);
 
+const science = { grade: 'ابتدائي', subject: 'علوم' };
+const mixedYears = buildCatalogFacets([
+    { ...science, academicYear: '1448', examType: 'اختبار فتري مركزي' },
+    { ...science, term: 'الفصل الثاني', examType: 'اختبار مركزي' },
+    { ...science, academicYear: '1447', term: 'الفصل الثاني', examType: 'اختبار نهائي' }
+]);
+const catalog = { ...science, academicYear: 'all', term: 'all' };
+assert.deepEqual(getAvailableFacetOptions(mixedYears, catalog).examTypes,
+    ['اختبار فتري مركزي', 'الاختبار المركزي النهائي', 'اختبار نهائي']);
+assert.deepEqual(getAvailableFacetOptions(mixedYears, { ...catalog, term: 'الفصل الأول' }).examTypes,
+    ['اختبار فتري مركزي']);
+
 // Build facets across 1447 (excluded by filter) and 1448
 const exams = [
     { academicYear: '1447', term: 'الفصل الأول', grade: 'متوسط', gradeLevel: 'الثالث', subject: 'رياضيات', examType: 'اختبار نهائي', examPeriod: '' },
