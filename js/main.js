@@ -1,5 +1,5 @@
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261223-types';
-import { catalogFilters, mixGrades } from './featured-exams.js?v=20261223-finals';
+import { catalogFilters, mixGrades, resolveFeaturedType, featuredHeading } from './featured-exams.js?v=20261223-featured';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
@@ -17,6 +17,7 @@ let catalogKey = '';
 let academicSettings = resolveAcademicSettings();
 const catalogYear = 'all';
 let currentTerm = academicSettings.activeTerm;
+let featuredExamType;
 let currentGrade = 'all';
 let currentGradeLevel = 'all';
 let currentSubject = 'all';
@@ -324,6 +325,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const settings = await getGeneralSettings();
         academicSettings = resolveAcademicSettings(settings);
+        featuredExamType = settings.featuredExamType;
         currentTerm = academicSettings.showSecondTerm ? 'all' : academicSettings.activeTerm;
         updateTermTabs();
     } catch(e) { console.error('Error loading default setting', e); }
@@ -352,6 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initializeSubjects();
     await loadSubjects();
     await loadExamTypes();
+    featuredExamType = resolveFeaturedType(featuredExamType, allExamTypes);
     catalogFacets = await facetsPromise;
     setupFilters();
     setupCatalogControls();
@@ -808,7 +811,7 @@ function filterExams() {
         academicYear: catalogYear, term: currentTerm, grade: currentGrade,
         gradeLevel: currentGradeLevel, subject: currentSubject, examType: currentExamType,
         examPeriod: currentExamPeriod
-    }, currentSearchQuery, academicSettings.showSecondTerm ? 'all' : 'الفصل الأول');
+    }, currentSearchQuery, academicSettings.showSecondTerm ? 'all' : 'الفصل الأول', featuredExamType);
     const key = JSON.stringify(filters);
     if (key !== catalogKey) {
         catalogKey = key;
@@ -835,7 +838,7 @@ function renderFilteredExams() {
     }
 
     const state = catalogPager;
-    document.getElementById('resultsHeading').textContent = state.filters.featured ? 'الاختبارات النهائية' : 'الاختبارات المتوفرة';
+    document.getElementById('resultsHeading').textContent = state.filters.featured ? featuredHeading(state.filters.examType) : 'الاختبارات المتوفرة';
     filteredExams = filteredExams.slice(0, state.visibleLimit);
     document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';

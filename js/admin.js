@@ -1,3 +1,4 @@
+import { resolveFeaturedType } from './featured-exams.js?v=20261223-featured';
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear, getExamPeriod } from './academic.js?v=20261016-types';
 // ========================================
 // Admin Panel JavaScript - Firebase with Icons
@@ -146,8 +147,16 @@ async function initializeDashboard() {
 }
 
 // Setup General Settings
+function updateFeaturedOptions(value) {
+    const select = document.getElementById('adminFeaturedType');
+    select.replaceChildren(new Option('كل الأنواع', 'all'), ...allExamTypes.map(type => new Option(type, type)));
+    select.value = resolveFeaturedType(value, allExamTypes);
+}
+
 async function setupGeneralSettings() {
-    academicSettings = resolveAcademicSettings(await getGeneralSettings());
+    const settings = await getGeneralSettings();
+    academicSettings = resolveAcademicSettings(settings);
+    updateFeaturedOptions(settings.featuredExamType);
     const termSelect = document.getElementById('adminDefaultTerm');
     const yearInput = document.getElementById('adminCurrentYear');
     const secondTerm = document.getElementById('adminShowSecondTerm');
@@ -170,7 +179,7 @@ async function setupGeneralSettings() {
         btn.textContent = 'جاري الحفظ...';
         msg.style.display = 'none';
         try {
-            const next = { currentYear, activeTerm: termSelect.value, defaultTerm: termSelect.value, showSecondTerm: secondTerm.checked };
+            const next = { featuredExamType: document.getElementById('adminFeaturedType').value, currentYear, activeTerm: termSelect.value, defaultTerm: termSelect.value, showSecondTerm: secondTerm.checked };
             const saved = await updateGeneralSettings(next);
             if (!saved) throw new Error('تعذر حفظ الإعدادات. تحقق من الاتصال وصلاحيات الحساب.');
             academicSettings = resolveAcademicSettings(next);
@@ -832,6 +841,7 @@ window.handleDeleteSubject = async (grade, subject) => {
 // Load Exam Types
 async function loadExamTypes() {
     allExamTypes = await getExamTypes();
+    updateFeaturedOptions(document.getElementById('adminFeaturedType').value);
     updateExamTypesDisplay();
     updateExamTypeDropdown();
     updateFilterExamTypeDropdown();

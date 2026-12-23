@@ -1,7 +1,25 @@
-export function catalogFilters(filters, search, defaultTerm) {
+const defaultType = 'اختبار نهائي';
+
+export function resolveFeaturedType(value, types) {
+    return value === 'all' || types.includes(value) ? value : defaultType;
+}
+
+export function featuredHeading(type) {
+    switch (type) {
+        case 'all': return 'الاختبارات المتوفرة';
+        case 'اختبار نهائي': return 'الاختبارات النهائية';
+        case 'الاختبار المركزي النهائي': return 'الاختبارات المركزية النهائية';
+        case 'اختبار فتري': return 'الاختبارات الفترية';
+        case 'اختبار فتري مركزي': return 'الاختبارات الفترية المركزية';
+        case 'اختبار قصير': return 'الاختبارات القصيرة';
+        default: return type;
+    }
+}
+
+export function catalogFilters(filters, search, defaultTerm, featuredType = defaultType) {
     const featured = !search && filters.term === defaultTerm &&
         ['grade', 'gradeLevel', 'subject', 'examType', 'examPeriod'].every(key => filters[key] === 'all');
-    return featured ? { ...filters, examType: 'اختبار نهائي', featured: true } : filters;
+    return featured ? { ...filters, examType: featuredType, featured: true } : filters;
 }
 
 // Shuffle class groups, then take one exam per group per round in its original order.

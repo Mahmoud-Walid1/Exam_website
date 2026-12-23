@@ -151,6 +151,9 @@
                                     <option value="الفصل الأول">الفصل الأول</option>
                                     <option value="الفصل الثاني">الفصل الثاني</option>
                                 </select>
+                                <label for="adminFeaturedType">نوع الاختبارات عند فتح الموقع</label>
+                                <select id="adminFeaturedType" aria-describedby="featuredHelp" style="min-height: 48px; width: 100%;"></select>
+                                <p class="academic-help" id="featuredHelp">يظهر هذا النوع قبل البحث أو اختيار أي فلتر، ويعود عند مسح الفلاتر. يتنوع ترتيب الصفوف تلقائيًا.</p>
                                 <button id="saveGeneralSettingsBtn" class="btn-primary">حفظ الإعدادات</button>
                                 <span id="generalSettingsMsg" style="margin-right: 15px; color: #10b981; display: none; font-weight: bold;">تم الحفظ بنجاح ✅</span>
                             </div>
@@ -732,7 +735,7 @@
     <!-- JavaScript -->
     <script src="js/firebase-data.js?v=20261220-smart-filters" type="module"></script>
     <script src="js/firebase-auth.js" type="module"></script>
-    <script src="js/admin.js?v=20261223-url-only" type="module"></script>
+    <script src="js/admin.js?v=20261223-featured" type="module"></script>
 </body>
 
 </html>
