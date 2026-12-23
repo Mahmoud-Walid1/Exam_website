@@ -1,4 +1,4 @@
-import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261202-academic-year';
+import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261223-types';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
@@ -668,7 +668,7 @@ const PERIOD_LABELS = {
     'فترة ثانية': 'الفترة الثانية'
 };
 
-// Cascade available options strictly in order: subject -> examType -> period.
+// Refresh linked subjects and periods while preserving the selected exam type.
 function syncDependentFilters() {
     updateSubjectFilter();
     updateExamTypeFilter();
@@ -716,34 +716,12 @@ function updateSubjectFilter() {
     updateCustomSelect(subjectSelect);
 }
 
-// Update exam type filter based on upstream selections and available facets
+// Keep type choices stable even when the selected term has no matching exams.
 function updateExamTypeFilter() {
     const typeSelect = document.getElementById('examTypeFilter');
     typeSelect.innerHTML = '<option value="all">الكل</option>';
-
-    const available = getAvailableFacetOptions(catalogFacets, {
-        academicYear: catalogYear,
-        term: currentTerm,
-        grade: currentGrade,
-        gradeLevel: currentGradeLevel,
-        subject: currentSubject
-    });
-
-    let types = [];
-    if (available) {
-        const availableSet = new Set(available.examTypes);
-        types = [
-            ...CURRENT_EXAM_TYPES.filter(t => availableSet.has(t)),
-            ...available.examTypes.filter(t => !CURRENT_EXAM_TYPES.includes(t))
-        ];
-    } else {
-        types = [...new Set([
-            ...CURRENT_EXAM_TYPES,
-            ...allExamTypes,
-            ...allExams.map(exam => exam.examType).filter(Boolean),
-            ...(currentExamType === 'all' ? [] : [currentExamType])
-        ])];
-    }
+    const catalogTypes = getAvailableFacetOptions(catalogFacets)?.examTypes ?? [];
+    const types = [...new Set([...CURRENT_EXAM_TYPES, ...allExamTypes, ...catalogTypes])];
 
     types.forEach(type => {
         const opt = document.createElement('option');
@@ -856,6 +834,9 @@ function renderFilteredExams() {
     filteredExams = filteredExams.slice(0, state.visibleLimit);
     document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
+    if (!state.canLoadMore && !filteredExams.length && currentTerm !== 'all') {
+        document.getElementById('noExamsSubtitle').textContent = 'جرّب اختيار «كل الفصول» أو تغيير فلاتر البحث.';
+    }
     document.querySelector('.no-exams-title').textContent = state.canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
     displayExams(filteredExams);
     const moreBtn = document.getElementById('loadMoreExamsBtn');
