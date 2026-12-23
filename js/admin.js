@@ -1914,15 +1914,12 @@ function renderScannedProductsTable(products) {
     const tableBody = document.getElementById('scannedProductsTableBody');
     if (!tableBody) return;
 
+    const savedUrls = new Set(allExams.map(exam => normalizeUrl(exam.url)).filter(Boolean));
     let dupCount = 0;
     tableBody.innerHTML = products.map((prod, index) => {
         const guessed = guessExamDetails(prod.name);
 
-        const isDuplicate = allExams.some(exam => {
-            const urlMatch = exam.url && prod.url && normalizeUrl(exam.url) === normalizeUrl(prod.url);
-            const nameMatch = exam.name && prod.name && exam.name.trim() === prod.name.trim();
-            return Boolean(urlMatch || nameMatch);
-        });
+        const isDuplicate = savedUrls.has(normalizeUrl(prod.url));
         if (isDuplicate) dupCount++;
 
         const isChecked = isDuplicate ? '' : 'checked';
