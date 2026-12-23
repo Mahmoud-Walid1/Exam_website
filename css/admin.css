@@ -1525,3 +1525,45 @@
 .academic-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 12px 0; }
 .academic-toggle input { width: 20px; height: 20px; }
 #adminCurrentYear, #examYear, #bulkYear { width: 100%; padding: 12px; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: white; color: #1e3a5f; }
+
+.admin-notice {
+    --notice-color: var(--danger-color);
+    position: fixed;
+    inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0;
+    z-index: 50;
+    margin: 0 auto;
+    width: min(440px, calc(100% - 24px));
+    max-height: 40vh;
+    overflow: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-inline-start: 4px solid var(--notice-color);
+    border-radius: 16px;
+    background: var(--bg-white);
+    color: var(--primary-color);
+    box-shadow: var(--shadow-lg), var(--shadow-sm);
+    font-family: inherit;
+    text-align: start;
+}
+.admin-notice:not([hidden]) { display: flex; align-items: center; gap: 12px; }
+.admin-notice[data-kind="success"] { --notice-color: var(--teal-dark); }
+.admin-notice > svg { color: var(--notice-color); flex: 0 0 24px; }
+.admin-notice[data-kind="success"] .notice-error,
+.admin-notice[data-kind="error"] .notice-success { display: none; }
+.admin-notice p { flex: 1; overflow-wrap: anywhere; font-weight: 700; }
+.admin-notice button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 12px;
+}
+.admin-notice button:hover { background: var(--bg-light); color: var(--primary-color); }
+@media (prefers-reduced-motion: no-preference) {
+    .admin-notice:not([hidden]) { animation: notice-in 200ms ease-out; }
+    @keyframes notice-in { from { opacity: 0; transform: translateY(8px); } }
+}

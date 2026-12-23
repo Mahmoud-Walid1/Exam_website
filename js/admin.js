@@ -1,3 +1,4 @@
+import { notify } from './admin-notice.js?v=20261223-notice';
 import { resolveFeaturedType } from './featured-exams.js?v=20261223-featured';
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear, getExamPeriod } from './academic.js?v=20261016-types';
 // ========================================
@@ -172,7 +173,7 @@ async function setupGeneralSettings() {
     document.getElementById('examYear').value = academicSettings.currentYear;
     document.getElementById('saveGeneralSettingsBtn').onclick = async () => {
         const currentYear = normalizeYear(yearInput.value);
-        if (!currentYear) { alert('أدخل عامًا هجريًا صحيحًا بين 1400 و1599'); return; }
+        if (!currentYear) { notify('أدخل عامًا هجريًا صحيحًا بين 1400 و1599'); return; }
         const btn = document.getElementById('saveGeneralSettingsBtn');
         const msg = document.getElementById('generalSettingsMsg');
         btn.disabled = true;
@@ -185,7 +186,7 @@ async function setupGeneralSettings() {
             academicSettings = resolveAcademicSettings(next);
             msg.style.display = 'inline-block';
             setTimeout(() => msg.style.display = 'none', 3000);
-        } catch (error) { alert(error.message); }
+        } catch (error) { notify(error.message); }
         finally { btn.disabled = false; btn.textContent = 'حفظ الإعدادات'; }
     };
 }
@@ -432,9 +433,9 @@ async function setupTickerManager() {
         const url = document.getElementById('tickerUrl').value.trim();
         const icon = document.getElementById('tickerIcon').value;
 
-        if (!text) { alert('من فضلك أدخل نص الملزمة'); return; }
-        if (!url) { alert('من فضلك أدخل رابط المنتج'); return; }
-        if (!icon) { alert('من فضلك اختر أيقونة'); return; }
+        if (!text) { notify('من فضلك أدخل نص الملزمة'); return; }
+        if (!url) { notify('من فضلك أدخل رابط المنتج'); return; }
+        if (!icon) { notify('من فضلك اختر أيقونة'); return; }
 
         const success = await addTickerItem({ text, url, icon });
 
@@ -444,9 +445,9 @@ async function setupTickerManager() {
             document.getElementById('tickerIcon').value = '';
             await loadTickerItems();
             updateQuickStats();
-            alert('تم إضافة العنصر للشريط! ✅');
+            notify('تمت إضافة العنصر للشريط', 'success');
         } else {
-            alert('حدث خطأ');
+            notify('حدث خطأ');
         }
     });
 
@@ -457,7 +458,7 @@ async function setupTickerManager() {
             if (success) {
                 await loadTickerItems();
                 updateQuickStats();
-                alert('تم الحذف! ✅');
+                notify('تم الحذف', 'success');
             }
         }
     };
@@ -589,7 +590,7 @@ function setupAddExamForm() {
         const name = document.getElementById('examName').value;
         const url = document.getElementById('examUrl').value;
         const academicYear = normalizeYear(document.getElementById('examYear').value);
-        if (!academicYear) { alert('أدخل العام الدراسي الصحيح'); return; }
+        if (!academicYear) { notify('أدخل العام الدراسي الصحيح'); return; }
         const term = document.getElementById('examTerm').value;
         const grade = document.getElementById('examGrade').value;
         const gradeLevel = document.getElementById('examGradeLevel').value;
@@ -604,7 +605,7 @@ function setupAddExamForm() {
                 examPeriod = periodVal;
             }
             if (!examPeriod) {
-                alert('من فضلك حدد الفترة للاختبار (فترة أولى أو ثانية أو مخصصة)');
+                notify('من فضلك حدد الفترة للاختبار (فترة أولى أو ثانية أو مخصصة)');
                 return;
             }
         }
@@ -614,7 +615,7 @@ function setupAddExamForm() {
         const imageUrl = document.getElementById('examImageUrl').value.trim();
         const editingId = document.getElementById('editingExamId').value;
 
-        if (!icon) { alert('من فضلك اختر أيقونة للاختبار'); return; }
+        if (!icon) { notify('من فضلك اختر أيقونة للاختبار'); return; }
 
         try {
             // Show loading
@@ -646,7 +647,7 @@ function setupAddExamForm() {
             setTimeout(() => { message.style.display = 'none'; }, 3000);
 
         } catch (error) {
-            alert('حدث خطأ: ' + error.message);
+            notify('حدث خطأ: ' + error.message);
             const submitBtn = form.querySelector('button[type="submit"]');
             submitBtn.textContent = 'إضافة الاختبار';
             submitBtn.disabled = false;
@@ -800,14 +801,14 @@ function setupSubjectsManager() {
     addSubjectBtn.addEventListener('click', async () => {
         const grade = document.getElementById('subjectGrade').value;
         const subject = document.getElementById('newSubject').value.trim();
-        if (!subject) { alert('من فضلك أدخل اسم المادة'); return; }
+        if (!subject) { notify('من فضلك أدخل اسم المادة'); return; }
         const success = await addSubject(grade, subject);
         if (success) {
             document.getElementById('newSubject').value = '';
             await loadSubjects();
             updateQuickStats();
-            alert('تم إضافة المادة بنجاح! ✅');
-        } else { alert('المادة موجودة بالفعل'); }
+            notify('تمت إضافة المادة بنجاح', 'success');
+        } else { notify('المادة موجودة بالفعل'); }
     });
 }
 
@@ -852,13 +853,13 @@ function setupExamTypesManager() {
     const addExamTypeBtn = document.getElementById('addExamTypeBtn');
     addExamTypeBtn.addEventListener('click', async () => {
         const typeStr = document.getElementById('newExamType').value.trim();
-        if (!typeStr) { alert('من فضلك أدخل اسم النوع'); return; }
+        if (!typeStr) { notify('من فضلك أدخل اسم النوع'); return; }
         const success = await addExamType(typeStr);
         if (success) {
             document.getElementById('newExamType').value = '';
             await loadExamTypes();
-            alert('تم إضافة النوع بنجاح! ✅');
-        } else { alert('النوع موجود بالفعل'); }
+            notify('تمت إضافة النوع بنجاح', 'success');
+        } else { notify('النوع موجود بالفعل'); }
     });
 }
 
@@ -1377,8 +1378,8 @@ window.handleDeleteExam = async (examId) => {
         try {
             await deleteExam(examId);
             await loadExams();
-            alert('تم حذف الاختبار بنجاح! ✅');
-        } catch (error) { alert('حدث خطأ في الحذف'); }
+            notify('تم حذف الاختبار بنجاح', 'success');
+        } catch (error) { notify('حدث خطأ في الحذف'); }
     }
 };
 
@@ -1403,7 +1404,7 @@ async function setupAdminManager() {
     addAdminBtn.addEventListener('click', async () => {
         const email = document.getElementById('newAdminEmail').value.trim();
         const pass = document.getElementById('newAdminPassword').value;
-        if (!email || !pass || pass.length < 6) { alert('بيانات غير صحيحة'); return; }
+        if (!email || !pass || pass.length < 6) { notify('بيانات غير صحيحة'); return; }
         addAdminBtn.disabled = true;
         try {
             const res = await registerAdmin(email, pass);
@@ -1412,9 +1413,9 @@ async function setupAdminManager() {
                 document.getElementById('newAdminEmail').value = '';
                 document.getElementById('newAdminPassword').value = '';
                 await loadAdminEmails();
-                alert('تم الإضافة بنجاح! ✅');
-            } else { alert(res.error); }
-        } catch (e) { alert('خطأ'); }
+                notify('تمت إضافة المسؤول', 'success');
+            } else { notify(res.error); }
+        } catch (e) { notify('خطأ'); }
         addAdminBtn.disabled = false;
     });
 
@@ -2159,7 +2160,7 @@ function setupSallaImporter() {
             if (file && file.name.endsWith('.html')) {
                 handleHtmlFile(file);
             } else {
-                alert('يرجى سحب ملف HTML صالح فقط (.html)');
+                notify('يرجى سحب ملف HTML صالح فقط (.html)');
             }
         });
     }
@@ -2172,7 +2173,7 @@ function setupSallaImporter() {
             loadedHtmlContent = e.target.result;
         };
         reader.onerror = () => {
-            alert('فشل قراءة الملف المرفق.');
+            notify('فشل قراءة الملف المرفق.');
             loadedHtmlContent = '';
             if (dropzoneText) dropzoneText.textContent = 'اسحب ملف .html هنا أو اضغط للاختيار';
         };
@@ -2192,7 +2193,7 @@ function setupSallaImporter() {
             }
 
             if (!htmlToParse) {
-                alert('يرجى لصق كود HTML للصفحة أو سحب/اختيار ملف .html أولاً');
+                notify('يرجى لصق كود HTML للصفحة أو سحب/اختيار ملف .html أولاً');
                 return;
             }
 
@@ -2248,7 +2249,7 @@ function setupSallaImporter() {
                     console.error(error);
                     processHtmlBtn.disabled = false;
                     processHtmlBtn.textContent = '⚙️ تحليل كود / ملف HTML';
-                    alert('حدث خطأ أثناء تحليل كود الـ HTML المرفق. تأكد من أن الكود يحتوي على عناصر منتجات سلة.');
+                    notify('حدث خطأ أثناء تحليل كود الـ HTML المرفق. تأكد من أن الكود يحتوي على عناصر منتجات سلة.');
                 }
             }, 500);
         });
@@ -2290,7 +2291,7 @@ function setupSallaImporter() {
         startScanBtn.addEventListener('click', async () => {
             const url = sallaUrlInput.value.trim();
             if (!url) {
-                alert('يرجى إدخال رابط تصنيف سلة أولاً');
+                notify('يرجى إدخال رابط تصنيف سلة أولاً');
                 return;
             }
 
@@ -2337,7 +2338,7 @@ function setupSallaImporter() {
                 console.error(error);
                 importLoader.style.display = 'none';
                 startScanBtn.disabled = false;
-                alert('حدث خطأ أثناء فحص الرابط. يرجى التأكد من صحة الرابط أو المحاولة لاحقاً.');
+                notify('حدث خطأ أثناء فحص الرابط. يرجى التأكد من صحة الرابط أو المحاولة لاحقاً.');
             }
         });
     }
@@ -2349,7 +2350,7 @@ function setupSallaImporter() {
             const selectedSubject = bulkSubject.value;
             const bulkYearValue = document.getElementById('bulkYear').value;
             const selectedYear = normalizeYear(bulkYearValue);
-            if (bulkYearValue && !selectedYear) { alert('أدخل عامًا هجريًا صحيحًا بين 1400 و1599'); return; }
+            if (bulkYearValue && !selectedYear) { notify('أدخل عامًا هجريًا صحيحًا بين 1400 و1599'); return; }
             const selectedTerm = bulkTerm.value;
             const selectedType = bulkType.value;
             const selectedIconVal = bulkIcon.value;
@@ -2357,7 +2358,7 @@ function setupSallaImporter() {
 
             const checkboxes = document.querySelectorAll('.import-row-checkbox:checked');
             if (checkboxes.length === 0) {
-                alert('يرجى تحديد صف واحد على الأقل في الجدول لتطبيق التعديل الجماعي.');
+                notify('يرجى تحديد صف واحد على الأقل في الجدول لتطبيق التعديل الجماعي.');
                 return;
             }
 
@@ -2384,7 +2385,7 @@ function setupSallaImporter() {
                 row.querySelector('.row-standard-chk').checked = selectedIsStandard;
             });
             
-            alert('تم تطبيق التصنيف الجماعي على المنتجات المحددة بنجاح! ✅');
+            notify(`تم تطبيق التصنيف على المنتجات المحددة (${checkboxes.length}). لم تُحفظ بعد.`, 'success');
         });
     }
 
@@ -2415,7 +2416,7 @@ function setupSallaImporter() {
         confirmSaveBtn.addEventListener('click', async () => {
             const checkedBoxes = document.querySelectorAll('.import-row-checkbox:checked');
             if (checkedBoxes.length === 0) {
-                alert('يرجى تحديد منتج واحد على الأقل لحفظه');
+                notify('يرجى تحديد منتج واحد على الأقل لحفظه');
                 return;
             }
 
@@ -2423,6 +2424,7 @@ function setupSallaImporter() {
             const examsToSave = [];
 
             checkedBoxes.forEach(chk => {
+                if (!validated) return;
                 const index = chk.dataset.index;
                 const row = document.querySelector(`.import-product-row[data-index="${index}"]`);
                 if (!row) return;
@@ -2441,14 +2443,22 @@ function setupSallaImporter() {
                 const examModel = row.querySelector('.row-model-input').value.trim();
                 const examIsStandard = row.querySelector('.row-standard-chk').checked;
 
-                if (!name) {
-                    alert(`يرجى كتابة الاسم للمنتج في السطر رقم ${parseInt(index)+1}`);
+                const missing = [
+                    [name, '.import-name-input', 'اسم الاختبار'],
+                    [academicYear, '.row-year-input', 'العام الدراسي'],
+                    [grade, '.row-grade-select', 'المرحلة'],
+                    [gradeLevel, '.row-grade-level-select', 'الصف'],
+                    [subject, '.row-subject-select', 'المادة'],
+                    [term, '.row-term-select', 'الفصل الدراسي'],
+                    [examType, '.row-type-select', 'نوع الاختبار'],
+                    [icon, '.row-icon-select-el', 'الأيقونة']
+                ].find(([value]) => !value);
+                if (missing) {
                     validated = false;
-                    return;
-                }
-                if (!academicYear || !grade || !gradeLevel || !subject || !term || !examType || !icon) {
-                    alert(`يرجى إكمال البيانات الأساسية للمنتج: "${name}" (المرحلة، الصف، المادة، الفصل، النوع، الأيقونة)`);
-                    validated = false;
+                    const field = row.querySelector(missing[1]);
+                    field.focus({ preventScroll: true });
+                    field.scrollIntoView({ block: 'center', inline: 'nearest' });
+                    notify(`أكمل حقل «${missing[2]}» في الصف ${Number(index) + 1} قبل الحفظ.`);
                     return;
                 }
 
@@ -2482,8 +2492,7 @@ function setupSallaImporter() {
                     savedCount++;
                 }
 
-                statusMessage.textContent = `تم حفظ عدد (${savedCount}) اختبارات بنجاح في قاعدة البيانات! ✅`;
-                statusMessage.style.display = 'block';
+                notify(`تم حفظ الاختبارات المحددة بنجاح (${savedCount}).`, 'success');
                 
                 setTimeout(async () => {
                     bulkSettingsSection.style.display = 'none';
@@ -2496,7 +2505,7 @@ function setupSallaImporter() {
 
             } catch (err) {
                 console.error(err);
-                alert('حدث خطأ أثناء حفظ الاختبارات في قاعدة البيانات: ' + err.message);
+                notify(`تم حفظ ${savedCount} من ${examsToSave.length}. تعذّر إكمال الحفظ. راجع المنتجات المحفوظة قبل إعادة المحاولة.`);
             } finally {
                 confirmSaveBtn.disabled = false;
                 if (saveLoader) saveLoader.style.display = 'none';
