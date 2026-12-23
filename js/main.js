@@ -380,6 +380,14 @@ function setupFilters() {
     let activeSuggestionIndex = -1;
     let debounceTimer = null;
 
+    function clearSearchOnly() {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+        hideSuggestions();
+    }
+    document.getElementById('clearSearchOnly').addEventListener('click', clearSearchOnly);
+    document.getElementById('showWithoutSearch').addEventListener('click', clearSearchOnly);
+
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             currentSearchQuery = preprocessQuery(e.target.value.trim());
@@ -804,17 +812,31 @@ function renderFilteredExams() {
     }
 
     const state = catalogPager;
+    const clearSearch = document.getElementById('clearSearchOnly');
+    const canLoadMore = state.hasMore || filteredExams.length > state.visibleLimit;
+    const phrase = document.getElementById('smartSearchInput').value.trim();
+    clearSearch.hidden = !currentSearchQuery || !filteredExams.length;
+    document.getElementById('showWithoutSearch').hidden = !currentSearchQuery;
+    clearSearch.textContent = 'مسح البحث عن «' + phrase + '»';
     document.getElementById('resultsHeading').textContent = state.filters.featured ? featuredHeading(state.filters.examType) : 'الاختبارات المتوفرة';
     filteredExams = filteredExams.slice(0, state.visibleLimit);
     document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
-    document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
-    if (academicSettings.showSecondTerm && !state.canLoadMore && !filteredExams.length && currentTerm !== 'all') {
+    document.getElementById('noExamsSubtitle').textContent = canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
+    if (academicSettings.showSecondTerm && !canLoadMore && !filteredExams.length && currentTerm !== 'all') {
         document.getElementById('noExamsSubtitle').textContent = 'جرّب اختيار «كل الفصول» أو تغيير فلاتر البحث.';
     }
-    document.querySelector('.no-exams-title').textContent = state.canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
+    document.querySelector('.no-exams-title').textContent = canLoadMore ? 'لم تظهر نتائج مطابقة بعد' : 'لا توجد اختبارات مطابقة حاليًا';
+    if (currentSearchQuery && !filteredExams.length) {
+        document.querySelector('.no-exams-title').textContent = state.hasMore
+            ? `لم نجد نتائج لـ«${phrase}» في الاختبارات التي بحثنا فيها حتى الآن`
+            : `لا توجد اختبارات تطابق بحثك عن «${phrase}» مع الفلاتر الحالية`;
+        document.getElementById('noExamsSubtitle').textContent = state.hasMore
+            ? 'اضغط «رؤية المزيد» للبحث في باقي الاختبارات، أو امسح البحث مع الاحتفاظ بالفلاتر.'
+            : 'جرّب كلمة أخرى أو امسح البحث مع الاحتفاظ بالفلاتر.';
+    }
     displayExams(filteredExams);
     const moreBtn = document.getElementById('loadMoreExamsBtn');
-    moreBtn.hidden = !state.canLoadMore && !state.error;
+    moreBtn.hidden = !canLoadMore && !state.error;
     moreBtn.disabled = state.loading;
     moreBtn.textContent = state.loading ? 'جارٍ التحميل…' : (state.error ? 'إعادة المحاولة' : 'رؤية المزيد');
     const status = document.getElementById('paginationStatus');

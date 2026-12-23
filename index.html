@@ -16,7 +16,7 @@
         rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261223-subjects">
+    <link rel="stylesheet" href="css/style.css?v=20261223-results">
 
     <!-- Lord Icon -->
     <script src="https://cdn.lordicon.com/lordicon.js"></script>
@@ -221,7 +221,7 @@
     <!-- Exams Grid -->
     <section class="exams-section">
         <div class="container">
-            <h2 class="section-title" id="resultsHeading">الاختبارات المتوفرة</h2><div class="results-toolbar"><p id="resultsCount" role="status" aria-live="polite">جارٍ تحميل الاختبارات…</p><button type="button" id="resetFiltersBtn" class="reset-filters">مسح الفلاتر</button></div>
+            <h2 class="section-title" id="resultsHeading">الاختبارات المتوفرة</h2><div class="results-toolbar"><p id="resultsCount" role="status" aria-live="polite">جارٍ تحميل الاختبارات…</p><button type="button" id="clearSearchOnly" class="reset-filters" hidden></button><button type="button" id="resetFiltersBtn" class="reset-filters">مسح الفلاتر</button></div>
             <div class="exams-grid" id="examsGrid">
                 <!-- سيتم إضافة بطاقات الاختبارات ديناميكياً من JavaScript -->
             </div>
@@ -236,8 +236,9 @@
                     <lord-icon src="https://cdn.lordicon.com/msoeawqm.json" trigger="loop" delay="1000"
                         colors="primary:#cbd5e1,secondary:#94a3b8" style="width:120px;height:120px;"></lord-icon>
                 </div>
-                <p class="no-exams-title">لا توجد اختبارات متوفرة حالياً</p>
+                <p class="no-exams-title" role="status">لا توجد اختبارات متوفرة حالياً</p>
                 <p class="no-exams-subtitle" id="noExamsSubtitle">جرّب تغيير الفلاتر أو البحث عن اختبار آخر.</p>
+                <button type="button" class="reset-filters" id="showWithoutSearch" hidden>مسح البحث وعرض الاختبارات</button>
             </div>
             <div class="catalog-pagination">
                 <p id="paginationStatus" role="status" aria-live="polite"></p>
@@ -393,7 +394,7 @@
 
     <!-- Main JavaScript -->
     <script src="js/firebase-data.js?v=20261223-subjects" type="module"></script>
-    <script src="js/main.js?v=20261223-subjects" type="module"></script>
+    <script src="js/main.js?v=20261223-results" type="module"></script>
 </body>
 
 </html>
