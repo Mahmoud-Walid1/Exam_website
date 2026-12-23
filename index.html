@@ -16,7 +16,7 @@
         rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261223-term">
+    <link rel="stylesheet" href="css/style.css?v=20261223-stats">
 
     <!-- Lord Icon -->
     <script src="https://cdn.lordicon.com/lordicon.js"></script>
@@ -114,62 +114,31 @@
     <!-- Stats Section / قسم الإحصائيات والعدادات -->
     <section class="stats-section">
         <div class="container">
+            <div class="visitor-stat">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+                <span>زوار الموقع</span>
+                <span class="stat-card-number skeleton-number" id="statVisitsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
+            </div>
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-card-icon central" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg></div>
-                    <div class="stat-card-content">
-                        <span class="stat-card-number skeleton-number" id="statTotalExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label">إجمالي الاختبارات الموجودة</span>
-                    </div>
-                </div>
-                <!-- Visits Counter -->
-                <div class="stat-card">
-                    <div class="stat-card-icon visits">
-                        <lord-icon
-                            src="https://cdn.lordicon.com/dxjqoygy.json"
-                            trigger="loop"
-                            delay="1500"
-                            colors="primary:#1e3a5f,secondary:#0ea5e9"
-                            style="width:55px;height:55px;">
-                        </lord-icon>
-                    </div>
-                    <div class="stat-card-content">
-                        <span class="stat-card-number skeleton-number" id="statVisitsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label">زوار الموقع</span>
-                    </div>
-                </div>
-
-                <!-- Central Exams Counter -->
-                <div class="stat-card">
-                    <div class="stat-card-icon central">
-                        <lord-icon
-                            src="https://cdn.lordicon.com/kipaqhoz.json"
-                            trigger="loop"
-                            delay="2000"
-                            colors="primary:#1e3a5f,secondary:#0d9488"
-                            style="width:55px;height:55px;">
-                        </lord-icon>
-                    </div>
-                    <div class="stat-card-content">
-                        <span class="stat-card-number skeleton-number" id="statCentralExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label">اختبارات مركزية نهائية</span>
-                    </div>
-                </div>
-
-                <!-- Final Exams Counter -->
-                <div class="stat-card">
-                    <div class="stat-card-icon final">
-                        <lord-icon
-                            src="https://cdn.lordicon.com/wloilxuq.json"
-                            trigger="loop"
-                            delay="2500"
-                            colors="primary:#1e3a5f,secondary:#0ea5e9"
-                            style="width:55px;height:55px;">
-                        </lord-icon>
-                    </div>
+                    <div class="stat-card-icon final"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 14l2 2 4-5"/></svg></div>
                     <div class="stat-card-content">
                         <span class="stat-card-number skeleton-number" id="statFinalExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
-                        <span class="stat-card-label">اختبارات فترية موجودة</span>
+                        <span class="stat-card-label">اختبارات <span>نهائية</span></span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon central"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg></div>
+                    <div class="stat-card-content">
+                        <span class="stat-card-number skeleton-number" id="statCentralExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
+                        <span class="stat-card-label">اختبارات <span>مركزية نهائية</span></span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-icon periodic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4M14 20h7"/></svg></div>
+                    <div class="stat-card-content">
+                        <span class="stat-card-number skeleton-number" id="statPeriodicExamsCount" aria-busy="true" aria-label="جارٍ التحميل">&nbsp;</span>
+                        <span class="stat-card-label">اختبارات <span>فترية</span></span>
                     </div>
                 </div>
             </div>
@@ -424,7 +393,7 @@
 
     <!-- Main JavaScript -->
     <script src="js/firebase-data.js?v=20261223-term" type="module"></script>
-    <script src="js/main.js?v=20261223-grade" type="module"></script>
+    <script src="js/main.js?v=20261223-stats" type="module"></script>
 </body>
 
 </html>

@@ -2,12 +2,12 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
-import { getAvailableFacetOptions, getTermCounts } from './catalog-facets.js?v=20261223-term';
+import { getAvailableFacetOptions, getTermCounts } from './catalog-facets.js?v=20261223-stats';
 // ========================================
 // Main Page JavaScript - Firebase Version
 // ========================================
 
-import { initializeSubjects, getSubjects, getExamsPage, getExamCounts, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261223-term';
+import { initializeSubjects, getSubjects, getExamsPage, getCatalogFacets, getTickerItems, GRADE_LEVELS, getExamTypes, getGeneralSettings, incrementVisits } from './firebase-data.js?v=20261223-term';
 
 let allExams = [];
 let catalogFacets = null;
@@ -302,20 +302,18 @@ function finishStatLoading(element, value) {
 async function loadExamStats(facetsPromise) {
     const finalEl = document.getElementById('statFinalExamsCount');
     const centralEl = document.getElementById('statCentralExamsCount');
-    const totalEl = document.getElementById('statTotalExamsCount');
+    const periodicEl = document.getElementById('statPeriodicExamsCount');
     try {
-        const counts = academicSettings.showSecondTerm
-            ? await getExamCounts()
-            : getTermCounts(await facetsPromise, currentTerm);
+        const counts = getTermCounts(await facetsPromise, academicSettings.showSecondTerm ? 'all' : 'الفصل الأول');
         if (!counts) throw new Error('Missing catalog facets');
-        finishStatLoading(finalEl, counts.periodic);
-        finishStatLoading(centralEl, counts.centralFinal ?? counts.central);
-        finishStatLoading(totalEl, counts.total);
+        finishStatLoading(finalEl, counts.final);
+        finishStatLoading(centralEl, counts.centralFinal);
+        finishStatLoading(periodicEl, counts.periodic);
     } catch (error) {
         console.error('Error loading exam totals:', error);
         finishStatLoading(finalEl, null);
         finishStatLoading(centralEl, null);
-        finishStatLoading(totalEl, null);
+        finishStatLoading(periodicEl, null);
     }
 }
 

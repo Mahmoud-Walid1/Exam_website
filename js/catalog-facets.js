@@ -50,11 +50,12 @@ export function changeCatalogFacets(saved, before, after) {
 
 export function getTermCounts(facets, term) {
     if (!facets?.combos) return null;
-    const counts = { total: 0, periodic: 0, centralFinal: 0 };
+    const counts = { total: 0, final: 0, periodic: 0, centralFinal: 0 };
     for (const [key, count] of Object.entries(facets.combos)) {
         const row = parseFacetKey(key);
-        if (row.term !== term || !Number.isInteger(count) || count < 1) continue;
+        if ((term !== 'all' && row.term !== term) || !Number.isInteger(count) || count < 1) continue;
         counts.total += count;
+        if (row.examType === 'اختبار نهائي') counts.final += count;
         if (row.examType === 'اختبار فتري') counts.periodic += count;
         if (normalizeExamType(row.examType) === CENTRAL_EXAM_TYPE) counts.centralFinal += count;
     }
