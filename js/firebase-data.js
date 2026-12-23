@@ -1,3 +1,4 @@
+import { productKey, productCounts, changeProductCounts } from './product-key.js?v=20261223-id';
 import { CURRENT_EXAM_TYPES, CENTRAL_EXAM_TYPE, CENTRAL_EXAM_ALIASES, LEGACY_YEAR, normalizeExamType, normalizeExam } from './academic.js?v=20261016-types';
 import { resolveExamCounts, changeExamCounts } from './exam-counts.js?v=20261016-types';
 import { buildCatalogFacets, changeCatalogFacets } from './catalog-facets.js?v=20261220-smart-filters';
@@ -5,6 +6,7 @@ import { db, auth } from './firebase-config.js';
 import {
     collection,
     getDocs,
+    getDocsFromServer,
     runTransaction,
     query,
     where,
@@ -185,6 +187,20 @@ export async function deleteExamType(type) {
     }
 }
 
+// Read the shared index before any transaction writes. Concurrent first writes retry
+// against the committed index. Existing duplicates retain their reference counts.
+async function reserveProduct(transaction, before, after) {
+    if (productKey(before?.url) === productKey(after?.url)) return;
+    const ref = doc(db, 'settings', 'examProducts');
+    const snapshot = await transaction.get(ref);
+    let counts = snapshot.data()?.counts;
+    if (!counts) {
+        const exams = await getDocsFromServer(collection(db, 'exams'));
+        counts = productCounts(exams.docs.map(record => record.data()));
+    }
+    transaction.set(ref, { counts: changeProductCounts(counts, before, after) });
+}
+
 // Add a new exam
 export async function addExam(examData) {
     examData = normalizeExam(examData);
@@ -201,6 +217,7 @@ export async function addExam(examData) {
             const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, null, examData);
             const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), null, examData) : null;
             const now = new Date().toISOString();
+            await reserveProduct(transaction, null, examData);
             transaction.set(docRef, { ...examData, createdAt: now });
             transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
             if (nextFacets) {
@@ -379,6 +396,7 @@ export async function updateExam(examId, examData) {
             const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, previous, nextExam);
             const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), previous, nextExam) : null;
             const now = new Date().toISOString();
+            await reserveProduct(transaction, previous, nextExam);
             transaction.update(examRef, { ...examData, updatedAt: now });
             transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
             if (nextFacets) {
@@ -409,6 +427,7 @@ export async function deleteExam(examId) {
             const counts = changeExamCounts(countsSnapshot.exists() ? countsSnapshot.data() : {}, previous, null);
             const nextFacets = facetsSnapshot.exists() ? changeCatalogFacets(facetsSnapshot.data(), previous, null) : null;
             const now = new Date().toISOString();
+            await reserveProduct(transaction, previous, null);
             transaction.delete(examRef);
             transaction.set(countsRef, { ...counts, centralCategoryVersion: 3, updatedAt: now }, { merge: true });
             if (nextFacets) {

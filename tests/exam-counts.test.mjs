@@ -42,6 +42,9 @@ export async function runTransaction(db, callback) {
     if (state.retry) { state.retry = false; await attempt(false); }
     await attempt(true);
 }
+export async function getDocsFromServer(ref) {
+    return { docs: [...state.records].filter(([path]) => path.startsWith(ref.path + '/')).map(([, data]) => ({ data: () => data })) };
+}
 export const getDocs = () => { throw Error('Unexpected collection read'); };
 export const where = (field, op, value) => ({ field, op, value });
 export const query = (colRef, ...constraints) => ({ collection: colRef.path, constraints });
@@ -63,7 +66,8 @@ export const setDoc = async (ref, value, opts) => { state.records.set(ref.path, 
 export const increment = () => {};
 `);
 let source = readFileSync(new URL('../js/firebase-data.js', import.meta.url), 'utf8');
-source = source.replace("'./academic.js?v=20261016-types'", JSON.stringify(academicUrl))
+const keysUrl = asModule(readFileSync(new URL('../js/product-key.js', import.meta.url), 'utf8'));
+source = source.replace("'./product-key.js?v=20261223-id'", JSON.stringify(keysUrl)).replace("'./academic.js?v=20261016-types'", JSON.stringify(academicUrl))
     .replace("'./exam-counts.js?v=20261016-types'", JSON.stringify(countsUrl))
     .replace("'./catalog-facets.js?v=20261220-smart-filters'", JSON.stringify(facetsUrl))
     .replace("'./firebase-config.js'", JSON.stringify(asModule('export const db = {}; export const auth = {};')))
@@ -156,3 +160,37 @@ await deleteExam(newExamId);
 assert.equal(state.records.get('settings/catalogFacets').combos[facetKeyForExam(movedExam)], undefined, 'deleteExam must remove deleted zero-count key');
 assert.equal(state.records.get('settings/catalogFacets').combos[facetKeyForExam(seeded)], 1, 'Existing facet counts must remain intact');
 console.log('Transactional catalogFacets checks passed: safe skip before init, sync, add, update, and delete.');
+
+const { productKey } = await import(keysUrl);
+const oldUrl = 'https://sabir511.com/old/p123';
+const renamedUrl = 'http://www.sabir511.com/new/p123/?utm_source=test#top';
+assert.equal(productKey(oldUrl), productKey(renamedUrl));
+assert.equal(productKey(oldUrl), productKey('https://sabir511.com/p/123'));
+assert.notEqual(productKey(oldUrl), productKey('https://other.example/p123'));
+assert.notEqual(productKey(oldUrl), productKey('https://sabir511.com/p1234'));
+state.records.set('exams/old1', { url: oldUrl });
+state.records.set('exams/old2', { url: renamedUrl });
+const duplicate = { code: 'duplicate-product' };
+console.error = () => {};
+try {
+    const before = structuredClone(state.records);
+    await assert.rejects(addExam({ url: renamedUrl }), duplicate);
+    assert.deepEqual(state.records, before);
+    state.retry = true;
+    const second = await addExam({ name: 'same', url: 'https://sabir511.com/p456' });
+    await updateExam('old1', { url: renamedUrl });
+    await assert.rejects(updateExam(second, { url: oldUrl }), duplicate);
+    await deleteExam('old1');
+    await assert.rejects(addExam({ url: oldUrl }), duplicate);
+    await deleteExam('old2');
+    const first = await addExam({ name: 'same', url: oldUrl });
+    await assert.rejects(addExam({ name: 'different', url: renamedUrl }), duplicate);
+    state.failCommit = true;
+    await assert.rejects(updateExam(first, { url: 'https://sabir511.com/p789' }), /Simulated/);
+    state.failCommit = false;
+    await assert.rejects(addExam({ url: oldUrl }), duplicate);
+    await updateExam(first, { url: 'https://sabir511.com/p789' });
+    await addExam({ url: oldUrl });
+    await assert.rejects(addExam({ url: 'https://sabir511.com/other/p789' }), duplicate);
+} finally { console.error = originalError; }
+console.log('Product ID checks passed for legacy duplicates, retries, changes and deletes.');

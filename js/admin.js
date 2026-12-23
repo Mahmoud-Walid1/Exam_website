@@ -1,3 +1,4 @@
+import { productKey } from './product-key.js?v=20261223-id';
 import { notify } from './admin-notice.js?v=20261223-notice';
 import { resolveFeaturedType } from './featured-exams.js?v=20261223-featured';
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear, getExamPeriod } from './academic.js?v=20261016-types';
@@ -6,7 +7,7 @@ import { CURRENT_EXAM_TYPES, resolveAcademicSettings, normalizeYear, getExamYear
 // ========================================
 
 import { login, logout, checkAuth, registerAdmin } from './firebase-auth.js';
-import { initializeSubjects, getSubjects, addSubject, deleteSubject, getExamTypes, addExamType, deleteExamType, addExam, getExams, deleteExam, updateExam, getAdminEmails, addAdminEmail, deleteAdminEmail, GRADE_LEVELS, getGeneralSettings, updateGeneralSettings, syncCatalogFacets } from './firebase-data.js?v=20261220-smart-filters';
+import { initializeSubjects, getSubjects, addSubject, deleteSubject, getExamTypes, addExamType, deleteExamType, addExam, getExams, deleteExam, updateExam, getAdminEmails, addAdminEmail, deleteAdminEmail, GRADE_LEVELS, getGeneralSettings, updateGeneralSettings, syncCatalogFacets } from './firebase-data.js?v=20261223-id';
 import { buildSallaConsoleSnippet, initSallaConsoleReceiver } from './salla-console-sync.js?v=20261201-sync';
 
 let academicSettings = resolveAcademicSettings();
@@ -403,7 +404,7 @@ function displayFullReport() {
 
 // Setup ticker manager
 async function setupTickerManager() {
-    const { getTickerItems, addTickerItem, deleteTickerItem } = await import('./firebase-data.js?v=20261220-smart-filters');
+    const { getTickerItems, addTickerItem, deleteTickerItem } = await import('./firebase-data.js?v=20261223-id');
 
     // Load and display ticker items
     async function loadTickerItems() {
@@ -1925,18 +1926,22 @@ function renderScannedProductsTable(products) {
     const tableBody = document.getElementById('scannedProductsTableBody');
     if (!tableBody) return;
 
-    const savedUrls = new Set(allExams.map(exam => normalizeUrl(exam.url)).filter(Boolean));
+    const savedUrls = new Set(allExams.map(exam => productKey(exam.url)).filter(Boolean));
+    const batch = new Set();
     let dupCount = 0;
     tableBody.innerHTML = products.map((prod, index) => {
         const guessed = guessExamDetails(prod.name);
 
-        const isDuplicate = savedUrls.has(normalizeUrl(prod.url));
+        const key = productKey(prod.url);
+        const saved = savedUrls.has(key);
+        const isDuplicate = saved || batch.has(key);
+        if (key) batch.add(key);
         if (isDuplicate) dupCount++;
 
-        const isChecked = isDuplicate ? '' : 'checked';
+        const isChecked = isDuplicate ? 'disabled' : 'checked';
         const rowStyle = isDuplicate ? 'style="background: #fffbeb;"' : '';
         const duplicateBadge = isDuplicate 
-            ? `<div class="import-row-badge duplicate">مضاف مسبقاً (مكرر)</div>` 
+            ? `<div class="import-row-badge duplicate">${saved ? 'مضاف مسبقًا' : 'مكرر في الدفعة'}</div>`
             : `<div class="import-row-badge new-item">منتج جديد</div>`;
 
         return `
@@ -2011,6 +2016,7 @@ function renderScannedProductsTable(products) {
         `;
     }).join('');
 
+    syncImportSelection();
     const countLabel = document.getElementById('scannedCountLabel');
     if (countLabel) {
         const newCount = products.length - dupCount;
@@ -2041,6 +2047,23 @@ function renderScannedProductsTable(products) {
             updateRowGradeDropdowns(row, guessed.grade, guessed.gradeLevel, guessed.subject);
         }
     });
+}
+
+function syncImportSelection() {
+    const master = document.getElementById('masterImportCheckbox');
+    if (!master) return;
+    const selectable = document.querySelectorAll('.import-row-checkbox:enabled');
+    const selected = [...selectable].filter(box => box.checked).length;
+    master.disabled = selectable.length === 0;
+    master.checked = selected > 0 && selected === selectable.length;
+    master.indeterminate = selected > 0 && selected < selectable.length;
+}
+
+function setImportSelection(checked) {
+    document.querySelectorAll('.import-row-checkbox').forEach(box => {
+        box.checked = checked && !box.disabled;
+    });
+    syncImportSelection();
 }
 
 function setupSallaImporter() {
@@ -2356,7 +2379,7 @@ function setupSallaImporter() {
             const selectedIconVal = bulkIcon.value;
             const selectedIsStandard = bulkIsStandard.checked;
 
-            const checkboxes = document.querySelectorAll('.import-row-checkbox:checked');
+            const checkboxes = document.querySelectorAll('.import-row-checkbox:enabled:checked');
             if (checkboxes.length === 0) {
                 notify('يرجى تحديد صف واحد على الأقل في الجدول لتطبيق التعديل الجماعي.');
                 return;
@@ -2389,32 +2412,16 @@ function setupSallaImporter() {
         });
     }
 
-    if (masterCheckbox) {
-        masterCheckbox.addEventListener('change', () => {
-            const checked = masterCheckbox.checked;
-            document.querySelectorAll('.import-row-checkbox').forEach(chk => {
-                chk.checked = checked;
-            });
-        });
-    }
-
-    if (selectAllBtn) {
-        selectAllBtn.addEventListener('click', () => {
-            document.querySelectorAll('.import-row-checkbox').forEach(chk => chk.checked = true);
-            if (masterCheckbox) masterCheckbox.checked = true;
-        });
-    }
-
-    if (deselectAllBtn) {
-        deselectAllBtn.addEventListener('click', () => {
-            document.querySelectorAll('.import-row-checkbox').forEach(chk => chk.checked = false);
-            if (masterCheckbox) masterCheckbox.checked = false;
-        });
-    }
+    masterCheckbox?.addEventListener('change', () => setImportSelection(masterCheckbox.checked));
+    selectAllBtn?.addEventListener('click', () => setImportSelection(true));
+    deselectAllBtn?.addEventListener('click', () => setImportSelection(false));
+    document.getElementById('scannedProductsTableBody')?.addEventListener('change', event => {
+        if (event.target.matches('.import-row-checkbox')) syncImportSelection();
+    });
 
     if (confirmSaveBtn) {
         confirmSaveBtn.addEventListener('click', async () => {
-            const checkedBoxes = document.querySelectorAll('.import-row-checkbox:checked');
+            const checkedBoxes = document.querySelectorAll('.import-row-checkbox:enabled:checked');
             if (checkedBoxes.length === 0) {
                 notify('يرجى تحديد منتج واحد على الأقل لحفظه');
                 return;
@@ -2462,7 +2469,7 @@ function setupSallaImporter() {
                     return;
                 }
 
-                examsToSave.push({
+                const examData = {
                     academicYear,
                     name,
                     url,
@@ -2476,7 +2483,8 @@ function setupSallaImporter() {
                     icon,
                     examModel,
                     examIsStandard
-                });
+                };
+                examsToSave.push({ chk, row, examData });
             });
 
             if (!validated) return;
@@ -2486,23 +2494,30 @@ function setupSallaImporter() {
             statusMessage.style.display = 'none';
 
             let savedCount = 0;
+            let skipped = 0;
             try {
-                for (const examData of examsToSave) {
-                    await addExam(examData);
-                    savedCount++;
+                for (const { chk, row, examData } of examsToSave) {
+                    const badge = row.querySelector('.import-row-badge');
+                    try {
+                        const id = await addExam(examData);
+                        allExams.push({ ...examData, id });
+                        savedCount++;
+                        badge.textContent = 'تم الحفظ';
+                    } catch (error) {
+                        if (error.code !== 'duplicate-product') throw error;
+                        skipped++;
+                        badge.textContent = 'مضاف مسبقًا';
+                        badge.classList.replace('new-item', 'duplicate');
+                    }
+                    chk.checked = false;
+                    chk.disabled = true;
+                    syncImportSelection();
                 }
-
-                notify(`تم حفظ الاختبارات المحددة بنجاح (${savedCount}).`, 'success');
-                
-                setTimeout(async () => {
-                    bulkSettingsSection.style.display = 'none';
-                    scannedResultsWrapper.style.display = 'none';
-                    sallaUrlInput.value = '';
-                    statusMessage.style.display = 'none';
-                    
-                    await loadExams();
-                }, 3000);
-
+                notify(`تم حفظ ${savedCount} اختبار.${skipped ? ' تم تخطي المكرر (' + skipped + ').' : ''}`, 'success');
+                bulkSettingsSection.style.display = 'none';
+                scannedResultsWrapper.style.display = 'none';
+                sallaUrlInput.value = '';
+                await loadExams();
             } catch (err) {
                 console.error(err);
                 notify(`تم حفظ ${savedCount} من ${examsToSave.length}. تعذّر إكمال الحفظ. راجع المنتجات المحفوظة قبل إعادة المحاولة.`);
