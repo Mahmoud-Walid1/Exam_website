@@ -589,10 +589,9 @@ function setupFilters() {
 
     // Grade Select
     const gradeSelect = document.getElementById('gradeFilter');
+    currentGrade = gradeSelect.value || 'all';
     gradeSelect.addEventListener('change', (e) => {
         currentGrade = e.target.value;
-        currentGradeLevel = 'all';
-        currentSubject = 'all';
         updateGradeLevelFilter();
         syncDependentFilters();
         filterExams();
@@ -646,18 +645,10 @@ function updateCustomSelect(selectElement) {
 
 // Update grade level filter based on selected stage
 function updateGradeLevelFilter() {
-    const gradeLevelGroup = document.getElementById('gradeLevelFilterGroup');
     const gradeLevelSelect = document.getElementById('gradeLevelFilter');
-
-    if (currentGrade === 'all') {
-        gradeLevelGroup.style.display = 'none';
-        return;
-    }
-
-    gradeLevelGroup.style.display = 'flex';
+    const levels = GRADE_LEVELS[currentGrade] ?? [...new Set(Object.values(GRADE_LEVELS).flat())];
+    if (!levels.includes(currentGradeLevel)) currentGradeLevel = 'all';
     gradeLevelSelect.innerHTML = '<option value="all">الكل</option>';
-
-    const levels = GRADE_LEVELS[currentGrade] || [];
     levels.forEach(level => {
         const opt = document.createElement('option');
         opt.value = level;
@@ -706,6 +697,10 @@ function updateSubjectFilter() {
         ];
     }
 
+    // Keep the teacher's subject when switching between classes with different coverage.
+    if (currentSubject !== 'all' && baseSubjects.includes(currentSubject) && !subjects.includes(currentSubject)) {
+        subjects.push(currentSubject);
+    }
     subjects.forEach(subject => {
         const opt = document.createElement('option');
         opt.value = subject;
