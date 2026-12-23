@@ -1,4 +1,5 @@
 import { CURRENT_EXAM_TYPES, resolveAcademicSettings, getExamYear, getExamPeriod, matchesExamFilters } from './academic.js?v=20261223-types';
+import { catalogFilters, mixGrades } from './featured-exams.js?v=20261223-finals';
 import { ExamPager } from './exam-pager.js?v=20261016-types';
 import { enhanceSelect } from './select-menu.js';
 import { mountFeatureTicker } from './feature-ticker.js?v=20261202-ticker';
@@ -789,7 +790,11 @@ function updatePeriodFilter() {
 
 // Only explicit pagination clicks request subsequent batches.
 function setupPagedCatalog() {
-    catalogPager = new ExamPager(getExamsPage, state => {
+    catalogPager = new ExamPager(async request => {
+        const page = await getExamsPage(request);
+        // Keep the database cursor and previously displayed cards stable.
+        return request.filters.featured ? { ...page, exams: mixGrades(page.exams) } : page;
+    }, state => {
         allExams = state.exams;
         renderFilteredExams();
     }, { matches: matchesExamFilters });
@@ -799,11 +804,11 @@ function setupPagedCatalog() {
 
 function filterExams() {
     if (!catalogPager) return;
-    const filters = {
+    const filters = catalogFilters({
         academicYear: catalogYear, term: currentTerm, grade: currentGrade,
         gradeLevel: currentGradeLevel, subject: currentSubject, examType: currentExamType,
         examPeriod: currentExamPeriod
-    };
+    }, currentSearchQuery, academicSettings.showSecondTerm ? 'all' : 'الفصل الأول');
     const key = JSON.stringify(filters);
     if (key !== catalogKey) {
         catalogKey = key;
@@ -830,6 +835,7 @@ function renderFilteredExams() {
     }
 
     const state = catalogPager;
+    document.getElementById('resultsHeading').textContent = state.filters.featured ? 'الاختبارات النهائية' : 'الاختبارات المتوفرة';
     filteredExams = filteredExams.slice(0, state.visibleLimit);
     document.getElementById('resultsCount').textContent = (state.loading && !allExams.length ? 'جارٍ تحميل الاختبارات…' : 'المعروض: ' + filteredExams.length + ' اختبار') + ' • ' + (currentTerm === 'all' ? 'كل الفصول' : currentTerm);
     document.getElementById('noExamsSubtitle').textContent = state.canLoadMore ? 'جرّب «رؤية المزيد» أو غيّر الفلاتر لمتابعة البحث.' : 'لا توجد نتائج مطابقة. جرّب تغيير الفلاتر أو البحث عن اختبار آخر.';
